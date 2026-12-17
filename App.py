@@ -71,7 +71,7 @@ if menu == "🏠 Beranda":
 elif menu == "✅ Absensi":
     st.title("✅ Absensi + GPS + QRIS")
     kode_hari_ini = "ABSEN-" + hari
-    link_qr = "https://sikelas-gen2.streamlit.app/?kode=" + kode_hari_ini
+    link_qr = "https://sikelas-gen2-by-kelompok-5.streamlit.app/?kode=" + kode_hari_ini
     st.subheader("📷 Scan QRIS Buat Langsung Absen")
     st.write("Kode hari ini: " + kode_hari_ini)
     st.image(f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={link_qr}", width=250, caption="SCAN QRIS = LANGSUNG ABSEN")
