@@ -2,7 +2,6 @@ import streamlit as st
 import pandas as pd
 import math
 from datetime import datetime
-from streamlit_js_eval import streamlit_js_eval
 
 st.set_page_config(page_title="SIKELAS Kelompok 5", page_icon="🎓")
 
@@ -71,46 +70,38 @@ if menu == "🏠 Beranda":
 elif menu == "✅ Absensi":
     st.title("✅ Absensi + GPS + QRIS")
     kode_hari_ini = "ABSEN-" + hari
-    link_qr = "https://sikelas.streamlit.app/?kode=" + kode_hari_ini
+    link_qr = "https://sikelas-gen2.streamlit.app/?kode=" + kode_hari_ini
     st.subheader("📷 Scan QRIS Buat Langsung Absen")
     st.write("Kode hari ini: " + kode_hari_ini)
-    import qrcode
-    from io import BytesIO
-    qr = qrcode.make(link_qr)
-    buf = BytesIO()
-    qr.save(buf, format="PNG")
-    st.image(buf.getvalue(), width=250, caption="SCAN QRIS = LANGSUNG ABSEN")
+    st.image(f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={link_qr}", width=250, caption="SCAN QRIS = LANGSUNG ABSEN")
     st.divider()
     st.subheader("📍 Cek Lokasi Kamu")
     st.write("Harus ada di Kampus B ITB Vinus Bogor")
     st.caption(KAMPUS_ALAMAT)
-    loc = streamlit_js_eval(js_expressions="navigator.geolocation.getCurrentPosition((p)=>{return {latitude: p.coords.latitude, longitude: p.coords.longitude}})", key="gps")
+    st.info("Buka Google Maps di HP lu, klik titik biru lu, copy Latitude & Longitude-nya, paste di sini.")
+    lat_input = st.text_input("Latitude Kamu (contoh: -6.576012)", placeholder="-6.576012")
+    lon_input = st.text_input("Longitude Kamu (contoh: 106.650609)", placeholder="106.650609")
     di_kampus = False
-    if loc and isinstance(loc, dict) and loc.get("latitude"):
-        lat = loc["latitude"]; lon = loc["longitude"]
-        j = jarak_km(lat, lon, KAMPUS_LAT, KAMPUS_LON)
-        st.write(f"Lokasi kamu: {lat:.5f}, {lon:.5f}")
-        st.write(f"Jarak ke kampus: {j*1000:.0f} meter")
-        if j <= 0.5:
-            st.success("✅ Kamu di kampus! Bisa absen.")
-            di_kampus = True
-        else:
-            st.error(f"❌ Kamu di luar kampus! Jarak kamu {j*1000:.0f} meter.")
+    if lat_input and lon_input:
+        try:
+            lat = float(lat_input); lon = float(lon_input)
+            j = jarak_km(lat, lon, KAMPUS_LAT, KAMPUS_LON)
+            st.write(f"Jarak ke kampus: {j*1000:.0f} meter")
+            if j <= 0.5:
+                st.success("✅ Kamu di kampus! Bisa absen.")
+                di_kampus = True
+            else:
+                st.error(f"❌ Kamu di luar kampus! Jarak kamu {j*1000:.0f} meter.")
+        except:
+            st.error("Format latitude / longitude salah!")
     else:
-        st.warning("Klik Allow / Izinkan Lokasi di HP lu dulu, terus refresh.")
-        if st.button("🔄 Cek Lokasi Lagi"):
-            st.rerun()
+        st.warning("Isi Latitude & Longitude dulu buat cek lokasi.")
     st.divider()
-    kode_dari_qr = st.query_params.get("kode", "")
-    if kode_dari_qr == kode_hari_ini and di_kampus and not udah_absen:
-        st.session_state.absensi.append({"tanggal": hari, "nama": st.session_state.nama, "jam": datetime.now().strftime("%H:%M")})
-        st.success("Absen otomatis dari QRIS + GPS berhasil! ✅")
-        st.rerun()
     if udah_absen:
         st.success("Kamu udah absen hari ini ✅")
     elif not di_kampus:
         st.button("ABSEN SEKARANG - TERKUNCI 🔒", disabled=True, use_container_width=True)
-        st.caption("Aktifin GPS + ada di kampus dulu baru kebuka")
+        st.caption("Isi lokasi + ada di kampus dulu baru kebuka")
     else:
         if st.button("ABSEN SEKARANG", use_container_width=True, type="primary"):
             st.session_state.absensi.append({"tanggal": hari, "nama": st.session_state.nama, "jam": datetime.now().strftime("%H:%M")})
@@ -130,7 +121,8 @@ elif menu == "💰 Kas":
     st.title("💰 Kas")
     st.metric("Saldo", f"Rp {saldo:,}")
     st.subheader("📱 Bayar Pake QRIS (Simulasi)")
-    st.markdown("<div style='border:2px dashed black;padding:20px;text-align:center'><h2>QRIS SIKELAS</h2><b>Rp 2.000 - Kas Kelompok 5</b></div>", unsafe_allow_html=True)
+    st.image("https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=QRIS-SIKELAS-2000", width=200)
+    st.write("**QRIS SIKELAS - Rp 2.000 - Kas Kelompok 5**")
     if st.button("Saya Sudah Bayar", use_container_width=True, type="primary"):
         st.session_state.kas.append({"tanggal": hari, "nama": st.session_state.nama, "jenis": "Masuk", "jumlah": 2000, "ket": "QRIS"})
         st.success("Terima Kasih Udah Bayar Kas 🙏")
