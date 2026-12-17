@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import math
 from datetime import datetime
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="SIKELAS Kelompok 5", page_icon="🎓")
 
@@ -75,17 +76,34 @@ elif menu == "✅ Absensi":
     st.write("Kode hari ini: " + kode_hari_ini)
     st.image(f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={link_qr}", width=250, caption="SCAN QRIS = LANGSUNG ABSEN")
     st.divider()
-    st.subheader("📍 Cek Lokasi Kamu")
+    st.subheader("📍 Cek Lokasi Kamu - GPS HP Otomatis")
     st.write("Harus ada di Kampus B ITB Vinus Bogor")
     st.caption(KAMPUS_ALAMAT)
-    st.info("Buka Google Maps di HP lu, klik titik biru lu, copy Latitude & Longitude-nya, paste di sini.")
-    lat_input = st.text_input("Latitude Kamu (contoh: -6.576012)", placeholder="-6.576012")
-    lon_input = st.text_input("Longitude Kamu (contoh: 106.650609)", placeholder="106.650609")
+    lat_q = st.query_params.get("lat", "")
+    lon_q = st.query_params.get("lon", "")
     di_kampus = False
-    if lat_input and lon_input:
+    if not lat_q or not lon_q:
+        components.html("""
+        <script>
+        navigator.geolocation.getCurrentPosition((p)=>{
+            const lat = p.coords.latitude;
+            const lon = p.coords.longitude;
+            const url = new URL(window.parent.location.href);
+            url.searchParams.set('lat', lat);
+            url.searchParams.set('lon', lon);
+            window.parent.location.href = url.toString();
+        });
+        </script>
+        <p>📍 Lagi ngambil GPS HP lu...</p>
+        """, height=60)
+        st.warning("Klik Allow / Izinkan Lokasi di HP lu dulu, terus tunggu bentar!")
+        if st.button("🔄 Cek Lokasi Lagi"):
+            st.rerun()
+    else:
         try:
-            lat = float(lat_input); lon = float(lon_input)
+            lat = float(lat_q); lon = float(lon_q)
             j = jarak_km(lat, lon, KAMPUS_LAT, KAMPUS_LON)
+            st.write(f"Lokasi kamu: {lat:.5f}, {lon:.5f}")
             st.write(f"Jarak ke kampus: {j*1000:.0f} meter")
             if j <= 0.5:
                 st.success("✅ Kamu di kampus! Bisa absen.")
@@ -93,15 +111,13 @@ elif menu == "✅ Absensi":
             else:
                 st.error(f"❌ Kamu di luar kampus! Jarak kamu {j*1000:.0f} meter.")
         except:
-            st.error("Format latitude / longitude salah!")
-    else:
-        st.warning("Isi Latitude & Longitude dulu buat cek lokasi.")
+            st.error("Gagal baca GPS, refresh lagi!")
     st.divider()
     if udah_absen:
         st.success("Kamu udah absen hari ini ✅")
     elif not di_kampus:
         st.button("ABSEN SEKARANG - TERKUNCI 🔒", disabled=True, use_container_width=True)
-        st.caption("Isi lokasi + ada di kampus dulu baru kebuka")
+        st.caption("Aktifin GPS + ada di kampus dulu baru kebuka")
     else:
         if st.button("ABSEN SEKARANG", use_container_width=True, type="primary"):
             st.session_state.absensi.append({"tanggal": hari, "nama": st.session_state.nama, "jam": datetime.now().strftime("%H:%M")})
