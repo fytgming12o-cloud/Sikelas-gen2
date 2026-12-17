@@ -1,5 +1,0 @@
-streamlit
-pandas
-qrcode[pil]
-pillow
-streamlit-js-eval
