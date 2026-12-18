@@ -31,41 +31,18 @@ if st.session_state.show_welcome:
     st.markdown(f"<div style='text-align:center;padding-top:100px;'><div style='font-size:70px;'>🎓</div><div style='color:grey;font-size:14px;'>Selamat Datang,</div><div style='font-size:24px;font-weight:bold;'>{st.session_state.nama}!</div><div style='color:#00C6FF;font-size:14px;'>SIKELAS Kelompok 5</div></div>", unsafe_allow_html=True)
     time.sleep(2); st.session_state.show_welcome=False; st.rerun()
 
-st.markdown("""
-<style>
-[data-testid="stHeader"]{display:none !important;}
-[data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:10px !important;}
-[data-testid="stHorizontalBlock"]>div{flex:1 !important;min-width:0 !important;}
-.block-container{padding-left:16px !important;padding-right:16px !important;padding-top:12px !important;}
-div[data-testid="stButton"] > button{background:#111 !important;color:white !important;border:1px solid #444 !important;border-radius:12px !important;font-size:16px !important;height:auto !important;padding:10px !important;}
-div[data-testid="stButton"] > button p{font-size:16px !important;}
-div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button{height:110px !important;}
-div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button p{font-size:55px !important;line-height:1 !important;}
-/* TITIK 3 KEPOJOKIN + KECIL AJA + BISA DI KLIK! KAYAK GOOGLE! */
-div[data-testid="stHorizontalBlock"]:first-of-type{margin-bottom:-10px !important;}
-div[data-testid="stHorizontalBlock"]:first-of-type > div:last-child{display:flex !important;justify-content:flex-end !important;align-items:flex-start !important;}
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"]{width:32px !important;margin-left:auto !important;}
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button{background:transparent !important;border:none !important;box-shadow:none !important;height:32px !important;width:32px !important;padding:0px !important;min-width:32px !important;}
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button p{font-size:22px !important;font-weight:bold !important;color:#111 !important;line-height:1 !important;}
-</style>
-""", unsafe_allow_html=True)
-
 hari=datetime.now().strftime("%d-%m-%Y")
 saldo=150000+sum([x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x in st.session_state.kas])
 udah_absen=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari for x in st.session_state.absensi)
 menu=st.session_state.page
 
-# HEADER: 5:1 BIAR TITIK 3 NEMPEL POJOK KANAN!
+# HEADER - TITIK 3 KEPOJOK KANAN, KECIL, POLOS, BISA DI KLIK
 h1,h2=st.columns([5,1])
 with h1:
-    st.markdown("""
-    <div style="display:flex;align-items:center;gap:10px;">
-      <div style="font-size:44px;line-height:1;">🎓</div>
-      <div><div style="font-size:28px;font-weight:800;line-height:1;">SIKELAS</div><div style="color:grey;font-size:13px;">Sistem Informasi Kelas</div></div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown("""<div style="display:flex;align-items:center;gap:10px;"><div style="font-size:44px;line-height:1;">🎓</div><div><div style="font-size:28px;font-weight:800;line-height:1;">SIKELAS</div><div style="color:grey;font-size:13px;">Sistem Informasi Kelas</div></div></div>""", unsafe_allow_html=True)
 with h2:
-    if st.button("⋮",key="setting_top"): st.session_state.page="pengaturan"; st.rerun()
+    if st.button("⋮"): st.session_state.page="pengaturan"; st.rerun()
+
 st.write("")
 st.markdown(f"""<div style="background:#2A2A2A;padding:12px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;"><b style="color:white;font-size:15px;">Halo, {st.session_state.nama} 👋</b><span style="font-size:26px;">👤</span></div>""", unsafe_allow_html=True)
 st.write("")
@@ -73,6 +50,7 @@ st.markdown(f"<div style='background:#1E90FF;padding:12px;border-radius:14px;col
 st.write("")
 
 if menu=="beranda":
+    # 4 KOTAK - POLOS PUTIH BIASA, PASTI MUNCUL KOTAKNYA, LOGO GEDE, BISA DI KLIK
     c1,c2=st.columns(2)
     with c1:
         if st.button("📋",use_container_width=True,key="a1"): st.session_state.page="absensi"; st.rerun()
