@@ -71,7 +71,7 @@ if menu == "🏠 Beranda":
 elif menu == "✅ Absensi":
     st.title("✅ Absensi + GPS + QRIS")
     kode_hari_ini = "ABSEN-" + hari
-    link_qr = "https://sikelas-gen2-by-kelompok-5.streamlit.app/?kode=" + kode_hari_ini
+    link_qr = "https://sikelas-gen2.streamlit.app/?kode=" + kode_hari_ini
     st.subheader("📷 Scan QRIS Buat Langsung Absen")
     st.write("Kode hari ini: " + kode_hari_ini)
     st.image(f"https://api.qrserver.com/v1/create-qr-code/?size=250x250&data={link_qr}", width=250, caption="SCAN QRIS = LANGSUNG ABSEN")
@@ -117,55 +117,4 @@ elif menu == "✅ Absensi":
         st.success("Kamu udah absen hari ini ✅")
     elif not di_kampus:
         st.button("ABSEN SEKARANG - TERKUNCI 🔒", disabled=True, use_container_width=True)
-        st.caption("Aktifin GPS + ada di kampus dulu baru kebuka")
-    else:
-        if st.button("ABSEN SEKARANG", use_container_width=True, type="primary"):
-            st.session_state.absensi.append({"tanggal": hari, "nama": st.session_state.nama, "jam": datetime.now().strftime("%H:%M")})
-            st.rerun()
-    st.divider()
-    st.write("**Udah Absen:**")
-    for a in st.session_state.absensi:
-        if a["tanggal"] == hari:
-            st.write(f"✅ {a['nama']} - {a['jam']}")
-    st.write("**Belum Absen:**")
-    absen_nama = [x["nama"] for x in st.session_state.absensi if x["tanggal"] == hari]
-    for n in NAMA:
-        if n not in absen_nama:
-            st.write(f"❌ {n}")
-
-elif menu == "💰 Kas":
-    st.title("💰 Kas")
-    st.metric("Saldo", f"Rp {saldo:,}")
-    st.subheader("📱 Bayar Pake QRIS (Simulasi)")
-    st.image("https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=QRIS-SIKELAS-2000", width=200)
-    st.write("**QRIS SIKELAS - Rp 2.000 - Kas Kelompok 5**")
-    if st.button("Saya Sudah Bayar", use_container_width=True, type="primary"):
-        st.session_state.kas.append({"tanggal": hari, "nama": st.session_state.nama, "jenis": "Masuk", "jumlah": 2000, "ket": "QRIS"})
-        st.success("Terima Kasih Udah Bayar Kas 🙏")
-        st.balloons()
-    st.divider()
-    st.write("**Riwayat Kas:**")
-    if st.session_state.kas:
-        st.dataframe(pd.DataFrame(st.session_state.kas), use_container_width=True)
-    else:
-        st.write("Belum ada transaksi")
-
-elif menu == "📅 Jadwal":
-    st.title("📅 Jadwal Kuliah")
-    st.caption(KAMPUS_ALAMAT)
-    jadwal = [{"Hari": "Senin", "Jam": "08.00-10.00", "Matkul": "Pemrograman", "Dosen": "Pak Budi", "Ruang": "D-101"},{"Hari": "Selasa", "Jam": "08.00-10.00", "Matkul": "Basis Data", "Dosen": "Bu Sinta", "Ruang": "D-102"},{"Hari": "Rabu", "Jam": "08.00-10.00", "Matkul": "Sistem Informasi", "Dosen": "Pak Andi", "Ruang": "D-101"},{"Hari": "Kamis", "Jam": "08.00-10.00", "Matkul": "Pemrograman Web", "Dosen": "Bu Rina", "Ruang": "Lab 2"},{"Hari": "Jumat", "Jam": "08.00-10.00", "Matkul": "Kewirausahaan", "Dosen": "Bu Ani", "Ruang": "D-103"}]
-    st.dataframe(pd.DataFrame(jadwal), use_container_width=True)
-
-elif menu == "🔐 Ganti Sandi":
-    st.title("🔐 Ganti Sandi")
-    lama = st.text_input("Sandi Lama", type="password")
-    baru = st.text_input("Sandi Baru", type="password")
-    baru2 = st.text_input("Ulangi Sandi Baru", type="password")
-    if st.button("Simpan", use_container_width=True, type="primary"):
-        if st.session_state.USERS[st.session_state.nama] != lama:
-            st.error("Sandi lama salah!")
-        elif baru != baru2:
-            st.error("Sandi baru gak sama!")
-        else:
-            st.session_state.USERS[st.session_state.nama] = baru
-            st.success("Sandi berhasil diganti!")
+        st.caption("Aktifin GPS + ada di kampus
