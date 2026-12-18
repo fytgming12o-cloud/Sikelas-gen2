@@ -31,13 +31,14 @@ if st.session_state.show_welcome:
     st.markdown(f"<div style='text-align:center;padding-top:100px;'><div style='font-size:70px;'>🎓</div><div style='color:grey;font-size:14px;'>Selamat Datang,</div><div style='font-size:24px;font-weight:bold;'>{st.session_state.nama}!</div><div style='color:#00C6FF;font-size:14px;'>SIKELAS Kelompok 5</div></div>", unsafe_allow_html=True)
     time.sleep(2); st.session_state.show_welcome=False; st.rerun()
 
-# CUMA INI CSS-NYA! BUAT JEJERIN KOLOM! GAK ADA CSS WARNA!
 st.markdown("""
 <style>
 [data-testid="stHeader"]{display:none !important;}
 [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:10px !important;}
 [data-testid="stHorizontalBlock"]>div{flex:1 !important;min-width:0 !important;}
 .block-container{padding-left:16px !important;padding-right:16px !important;padding-top:12px !important;}
+div[data-testid="stButton"] > button{background:#111 !important;color:white !important;border:1px solid #444 !important;border-radius:16px !important;font-size:38px !important;height:90px !important;}
+div[data-testid="stVerticalBlock"] > div:last-child button{height:55px !important;font-size:24px !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -46,11 +47,12 @@ saldo=150000+sum([x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x in 
 udah_absen=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari for x in st.session_state.absensi)
 menu=st.session_state.page
 
-h1,h2=st.columns([5,1])
-with h1:
-    st.markdown("""<div style="display:flex;align-items:center;gap:10px;"><div style="font-size:44px;line-height:1;">🎓</div><div><div style="font-size:28px;font-weight:800;line-height:1;">SIKELAS</div><div style="color:grey;font-size:13px;">Sistem Informasi Kelas</div></div></div>""", unsafe_allow_html=True)
-with h2:
-    if st.button("⋮"): st.session_state.page="pengaturan"; st.rerun()
+st.markdown("""
+<div style="display:flex;align-items:center;gap:10px;padding-left:2px;">
+  <div style="font-size:44px;line-height:1;">🎓</div>
+  <div><div style="font-size:28px;font-weight:800;line-height:1;">SIKELAS</div><div style="color:grey;font-size:13px;">Sistem Informasi Kelas</div></div>
+</div>
+""", unsafe_allow_html=True)
 st.write("")
 st.markdown(f"""<div style="background:#2A2A2A;padding:12px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;"><b style="color:white;font-size:15px;">Halo, {st.session_state.nama} 👋</b><span style="font-size:26px;">👤</span></div>""", unsafe_allow_html=True)
 st.write("")
@@ -58,6 +60,7 @@ st.markdown(f"<div style='background:#1E90FF;padding:12px;border-radius:14px;col
 st.write("")
 
 if menu=="beranda":
+    # TULISAN KECIL AJA! BACKGROUND ITEM + BISA DI KLIK!
     c1,c2=st.columns(2)
     with c1:
         if st.button("📋",use_container_width=True,key="a1"): st.session_state.page="absensi"; st.rerun()
@@ -118,17 +121,31 @@ elif menu=="jadwal":
     st.dataframe(pd.DataFrame([{"Jam":"16.00 - 17.00","Matkul":"Agama","Dosen":"Dr. Arsyad","Ruang":"Gabungan / Zoom"},{"Jam":"17.00 - 18.10","Matkul":"Pancasila","Dosen":"Chikal Akmal Fauzi, S.Sos.","Ruang":"Gabungan / Zoom"},{"Jam":"18.30 - 19.30","Matkul":"Kreativitas, Inovasi, dan Design Thinking","Dosen":"Rizki Riyanto, M.Pd.","Ruang":"Gabungan / Zoom"},{"Jam":"19.40 - 20.40","Matkul":"Pengembangan Karakter, Soft Skill Wirausaha dan Etika Profesi","Dosen":"Yusfitriadi, M.Pd.","Ruang":"Gabungan / Zoom"}]),use_container_width=True,hide_index=True)
     st.markdown("<div style='font-size:16px;font-weight:bold;margin:10px 0 6px;'>SABTU - Offline di Kampus</div>", unsafe_allow_html=True)
     st.dataframe(pd.DataFrame([{"Jam":"08.00 - 09.00","Matkul":"Dasar-Dasar Pemrograman","Dosen":"Niko Sasvito, M.Kom.","Ruang":"RUANG 4"},{"Jam":"09.10 - 10.10","Matkul":"Dasar Sistem Informasi","Dosen":"Agus Sulistia, S.Kom., M.Kom.","Ruang":"RUANG 4"},{"Jam":"10.20 - 11.20","Matkul":"Literasi Digital & AI Dasar","Dosen":"Yusfitriadi, M.Pd.","Ruang":"RUANG 4"},{"Jam":"11.30 - 12.30","Matkul":"Matematika Diskret","Dosen":"Mustopa, M.Mat.","Ruang":"RUANG 4"}]),use_container_width=True,hide_index=True)
-elif menu=="pengaturan":
+elif menu=="sandi":
     if st.button("⬅️ Kembali",use_container_width=True): st.session_state.page="beranda"; st.rerun()
-    st.markdown("<div style='font-size:22px;font-weight:bold;'>⋮ Pengaturan</div>", unsafe_allow_html=True)
+    st.markdown("<div style='font-size:22px;font-weight:bold;'>👤 Profil</div>", unsafe_allow_html=True)
     st.write(f"Nama: **{st.session_state.nama}**")
-    st.divider()
-    st.markdown("<div style='font-size:16px;font-weight:bold;'>🔑 Ganti Sandi</div>", unsafe_allow_html=True)
     lama=st.text_input("Sandi Lama",type="password"); baru=st.text_input("Sandi Baru",type="password"); baru2=st.text_input("Ulangi Sandi Baru",type="password")
-    if st.button("Simpan Sandi Baru",use_container_width=True,type="primary"):
+    if st.button("Simpan",use_container_width=True,type="primary"):
         if st.session_state.USERS[st.session_state.nama]!=lama: st.error("Sandi lama salah!")
         elif baru!=baru2: st.error("Sandi baru gak sama!")
         else: st.session_state.USERS[st.session_state.nama]=baru; st.success("Sandi berhasil diganti!")
-    st.divider()
-    st.markdown("<div style='font-size:16px;font-weight:bold;'>🚪 Keluar</div>", unsafe_allow_html=True)
     if st.button("🚪 Logout",use_container_width=True): st.session_state.login=False; st.session_state.page="beranda"; st.rerun()
+
+st.divider()
+b1,b2,b3,b4,b5=st.columns(5)
+with b1:
+    if st.button("🏠",use_container_width=True): st.session_state.page="beranda"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Beranda</div>", unsafe_allow_html=True)
+with b2:
+    if st.button("📋",use_container_width=True): st.session_state.page="absensi"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Absen</div>", unsafe_allow_html=True)
+with b3:
+    if st.button("💰",use_container_width=True): st.session_state.page="kas"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Kas</div>", unsafe_allow_html=True)
+with b4:
+    if st.button("📅",use_container_width=True): st.session_state.page="jadwal"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Jadwal</div>", unsafe_allow_html=True)
+with b5:
+    if st.button("👤",use_container_width=True): st.session_state.page="sandi"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Profil</div>", unsafe_allow_html=True)
