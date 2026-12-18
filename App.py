@@ -13,12 +13,12 @@ st.markdown("""
 <style>
 .stApp { background-color: #0E1117; }
 .main-card { background: linear-gradient(135deg, #1E90FF, #00C6FF); padding: 14px; border-radius: 16px; color: white; text-align: center; }
-div.stButton > button { border-radius: 14px; height: 52px !important; font-size: 14px !important; font-weight: 600; padding: 5px 10px; }
+div.stButton > button { border-radius: 14px; height: 52px !important; font-size: 14px !important; font-weight: 600; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 .welcome-box { text-align: center; padding-top: 120px; animation: fadeUp 0.8s ease; }
-.welcome-logo { font-size: 80px; animation: fadeUp 0.5s ease; }
-.welcome-nama { font-size: 28px; font-weight: bold; color: white; animation: fadeUp 1s ease; }
-.welcome-sub { color: #00C6FF; font-size: 15px; animation: fadeUp 1.2s ease; }
+.welcome-logo { font-size: 80px; }
+.welcome-nama { font-size: 28px; font-weight: bold; color: white; }
+.welcome-sub { color: #00C6FF; font-size: 15px; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -122,36 +122,45 @@ if menu == "beranda":
         st.write("Belum ada yang absen")
 
 elif menu == "absensi":
-    st.title("✅ Absensi GPS + Kode")
-    st.info("1. Aktifin GPS di kampus  2. Masukin Kode dari Ketua Kelas")
-    st.subheader("📍 1. Cek Lokasi Kamu")
+    st.title("✅ Absen Di Sini")
     lat_q = st.query_params.get("lat", ""); lon_q = st.query_params.get("lon", "")
-    di_kampus = False
-    if not lat_q or not lon_q:
-        components.html("""<script>navigator.geolocation.getCurrentPosition((p)=>{const url = new URL(window.parent.location.href);url.searchParams.set('lat', p.coords.latitude);url.searchParams.set('lon', p.coords.longitude);window.parent.location.href = url.toString();});</script><p>📍 Lagi ngambil GPS HP lu...</p>""", height=60)
-        st.warning("Klik Allow / Izinkan Lokasi dulu!")
-        if st.button("🔄 Cek Lokasi Lagi"): st.rerun()
+    components.html("""<script>navigator.geolocation.getCurrentPosition((p)=>{const url = new URL(window.parent.location.href);url.searchParams.set('lat', p.coords.latitude);url.searchParams.set('lon', p.coords.longitude);if(!window.parent.location.href.includes('lat=')){window.parent.location.href = url.toString();}});</script>""", height=0)
+    kode_input = st.text_input("Kode Absen", placeholder="Masukan Kode Absen")
+    if udah_absen:
+        st.success("Kamu udah absen hari ini ✅")
     else:
-        try:
-            lat = float(lat_q); lon = float(lon_q)
-            j = jarak_km(lat, lon, KAMPUS_LAT, KAMPUS_LON)
-            st.write(f"Lokasi: {lat:.5f}, {lon:.5f} - Jarak: {j*1000:.0f} meter")
-            if j <= 1.0:
-                st.success("✅ Kamu di kampus!"); di_kampus = True
+        if st.button("ABSEN DI SINI", use_container_width=True, type="primary"):
+            if kode_input.strip().upper() != KODE_ABSEN_HARI_INI:
+                st.error("❌ Kode Salah! Tanya ke Ketua Kelas!")
+            elif not lat_q or not lon_q:
+                st.warning("📍 GPS belum ke-detect, izinkan lokasi dulu terus pencet lagi!")
+                st.rerun()
             else:
-                st.error(f"❌ Kamu di luar kampus! Jarak {j*1000:.0f} meter.")
-        except: st.error("Gagal baca GPS!")
-    st.subheader("🔑 2. Masukin Kode Absen")
-    kode_input = st.text_input("Kode Absen", placeholder="Contoh: KELAS5")
-    kode_bener = (kode_input.strip().upper() == KODE_ABSEN_HARI_INI)
-    if udah_absen: st.success("Kamu udah absen hari ini ✅")
-    elif not di_kampus: st.button("ABSEN SEKARANG - KUNCI GPS", disabled=True, use_container_width=True)
-    elif not kode_bener: st.button("ABSEN SEKARANG - KUNCI KODE", disabled=True, use_container_width=True)
-    else:
-        if st.button("ABSEN SEKARANG", use_container_width=True, type="primary"):
-            jam_now = datetime.now().strftime("%H:%M")
-            st.session_state.absensi.append({"tanggal": hari, "nama": st.session_state.nama, "jam": jam_now})
-            st.success("Absen Berhasil! ✅"); st.balloons(); st.rerun()
+                try:
+                    lat = float(lat_q); lon = float(lon_q)
+                    j = jarak_km(lat, lon, KAMPUS_LAT, KAMPUS_LON)
+                    # KOTAK SAMA, WARNA SAMA BIRU, CUMA TULISAN BEDA
+                    if j <= 1.0:
+                        jam_now = datetime.now().strftime("%H:%M")
+                        st.session_state.absensi.append({"tanggal": hari, "nama": st.session_state.nama, "jam": jam_now})
+                        st.markdown(f"""
+                        <div style='background: linear-gradient(135deg, #1E90FF, #00C6FF); padding:20px; border-radius:16px; text-align:center; color:white'>
+                            <h2 style='margin:0'>✅ Selamat Belajar!</h2>
+                            <p style='margin:5px 0 0 0'>Absen Berhasil - {jam_now}</p>
+                        </div>
+                        """, unsafe_allow_html=True)
+                        st.balloons()
+                        time.sleep(1)
+                        st.rerun()
+                    else:
+                        st.markdown(f"""
+                        <div style='background: linear-gradient(135deg, #1E90FF, #00C6FF); padding:20px; border-radius:16px; text-align:center; color:white'>
+                            <h2 style='margin:0'>❌ Anda Di Luar Jangkauan!</h2>
+                            <p style='margin:5px 0 0 0'>Jarak kamu {j*1000:.0f} meter dari kampus<br>Balik ke kampus dulu!</p>
+                        </div>
+                        """, unsafe_allow_html=True)
+                except:
+                    st.error("GPS error, coba lagi!")
     st.divider()
     st.write("**Udah Absen:**")
     for a in st.session_state.absensi:
