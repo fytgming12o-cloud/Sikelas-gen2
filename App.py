@@ -6,19 +6,14 @@ from datetime import datetime
 from streamlit_geolocation import streamlit_geolocation
 
 KODE_ABSEN_HARI_INI = "KELAS5"
-
-st.set_page_config(page_title="SIKELAS Kelompok 5", page_icon="🎓", layout="centered")
+st.set_page_config(page_title="SIKELAS", page_icon="🎓", layout="centered")
 
 st.markdown("""
 <style>
-.stApp { background-color: #0E1117; }
-.main-card { background: linear-gradient(135deg, #1E90FF, #00C6FF); padding: 14px; border-radius: 16px; color: white; text-align: center; }
-div.stButton > button { border-radius: 14px; height: 52px !important; font-size: 14px !important; font-weight: 600; }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-.welcome-box { text-align: center; padding-top: 120px; animation: fadeUp 0.8s ease; }
-.welcome-logo { font-size: 80px; }
-.welcome-nama { font-size: 28px; font-weight: bold; color: white; }
-.welcome-sub { color: #00C6FF; font-size: 15px; }
+.stApp { background-color: #0F0F0F; color: white; }
+.halo-card { background: #2A2A2A; padding: 14px 16px; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #333; }
+.tgl-card { background: linear-gradient(135deg, #1E90FF, #00C6FF); padding: 12px; border-radius: 14px; text-align: center; font-size: 13px; }
+div.stButton > button { border-radius: 16px !important; height: 110px !important; font-size: 15px !important; font-weight: 700 !important; color: white !important; border: none !important; white-space: pre-line !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -47,7 +42,7 @@ if "login" not in st.session_state:
     st.session_state.show_welcome = False
 
 if not st.session_state.login:
-    st.markdown("<div class='main-card'><h2 style='margin:0'>🎓 SIKELAS</h2><p style='margin:0;font-size:13px'>Kelompok 5 - Sistem Informasi - ITB Vinus Bogor</p></div>", unsafe_allow_html=True)
+    st.markdown("<div style='text-align:center;padding-top:70px;'><div style='font-size:48px;'>🎓</div><h1 style='margin:0;font-size:32px;'>SIKELAS</h1><p style='color:#00C6FF;margin:0;'>Sistem Informasi Kelas</p><p style='color:grey;font-size:12px;'>Kelompok 5 - ITB Vinus Bogor</p></div>", unsafe_allow_html=True)
     st.write("")
     nama = st.text_input("Nama", placeholder="Masukan Nama")
     sandi = st.text_input("Sandi", placeholder="Masukan Sandi", type="password")
@@ -62,15 +57,7 @@ if not st.session_state.login:
     st.stop()
 
 if st.session_state.show_welcome:
-    st.markdown(f"""
-    <div class='welcome-box'>
-        <div class='welcome-logo'>🎓</div>
-        <div style='font-size:16px;color:grey;margin-top:10px'>Selamat Datang,</div>
-        <div class='welcome-nama'>{st.session_state.nama}!</div>
-        <div class='welcome-sub'>SIKELAS Kelompok 5</div>
-        <div style='margin-top:20px;color:grey;font-size:13px'>Memuat...</div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(f"<div style='text-align:center;padding-top:110px;'><div style='font-size:60px;'>🎓</div><div style='color:grey;'>Selamat Datang,</div><div style='font-size:26px;font-weight:bold;'>{st.session_state.nama}!</div><div style='color:#00C6FF;'>SIKELAS Kelompok 5</div><div style='color:grey;font-size:13px;margin-top:16px;'>Memuat...</div></div>", unsafe_allow_html=True)
     time.sleep(2)
     st.session_state.show_welcome = False
     st.rerun()
@@ -79,32 +66,56 @@ hari = datetime.now().strftime("%d-%m-%Y")
 saldo = 150000 + sum([x["jumlah"] if x["jenis"] == "Masuk" else -x["jumlah"] for x in st.session_state.kas])
 udah_absen = any(x["nama"] == st.session_state.nama and x["tanggal"] == hari for x in st.session_state.absensi)
 
-h1, h2 = st.columns([4, 1])
-with h1:
-    st.markdown(f"### 🎓 SIKELAS\n<span style='font-size:13px;color:grey'>Halo, {st.session_state.nama} 👋</span>", unsafe_allow_html=True)
-with h2:
-    with st.popover("⋮"):
-        st.write("**Akun**")
-        if st.button("🔐 Ganti Sandi", use_container_width=True):
-            st.session_state.page = "sandi"; st.rerun()
-        if st.button("🚪 Logout", use_container_width=True):
-            st.session_state.login = False; st.session_state.page = "beranda"; st.rerun()
-
-st.markdown(f"<div class='main-card'><p style='margin:0;font-size:12px'>{hari} | {KAMPUS_ALAMAT}</p></div>", unsafe_allow_html=True)
+# LOGO DI TENGAH, DIKECILIN - KAYAK SS LU
+st.markdown("""
+<div style="text-align:center;">
+  <div style="font-size:32px;">🎓</div>
+  <div style="font-size:28px;font-weight:800;line-height:1;margin-top:2px;">SIKELAS</div>
+  <div style="color:grey;font-size:13px;">Sistem Informasi Kelas</div>
+</div>
+""", unsafe_allow_html=True)
+st.write("")
+st.markdown(f"""
+<div class='halo-card'>
+  <div><b style="font-size:16px;">Halo, {st.session_state.nama} 👋</b></div>
+  <div style="font-size:28px;">👤</div>
+</div>
+""", unsafe_allow_html=True)
+st.write("")
+st.markdown(f"<div class='tgl-card'>📅 {hari} | {KAMPUS_ALAMAT}</div>", unsafe_allow_html=True)
 st.write("")
 
+# WARNA KOTAK SAMA KAYAK SS LU - PAKE COLUMNS + CSS PER TOMBOL
+st.markdown("""
+<style>
+div[data-testid="column"]:nth-of-type(1) button { background-color: #FF5252 !important; }
+div[data-testid="column"]:nth-of-type(2) button { background-color: #FFC107 !important; color: #222 !important; }
+</style>
+""", unsafe_allow_html=True)
 c1, c2 = st.columns(2)
-if c1.button("✅ ABSEN", use_container_width=True, type="primary"):
-    st.session_state.page = "absensi"; st.rerun()
-if c2.button("💰 BAYAR KAS", use_container_width=True):
-    st.session_state.page = "kas"; st.rerun()
+with c1:
+    if st.button("📋\nABSEN\nPresensi", use_container_width=True, key="a1"):
+        st.session_state.page = "absensi"; st.rerun()
+with c2:
+    if st.button("💰\nBAYAR KAS\nIuran Kelas", use_container_width=True, key="a2"):
+        st.session_state.page = "kas"; st.rerun()
+
+st.markdown("""
+<style>
+div[data-testid="column"]:nth-of-type(1) button { background-color: #7C4DFF !important; }
+div[data-testid="column"]:nth-of-type(2) button { background-color: #9E9E9E !important; }
+</style>
+""", unsafe_allow_html=True)
 c3, c4 = st.columns(2)
-if c3.button("📅 JADWAL", use_container_width=True):
-    st.session_state.page = "jadwal"; st.rerun()
-if c4.button("🏠 BERANDA", use_container_width=True):
-    st.session_state.page = "beranda"; st.rerun()
+with c3:
+    if st.button("📅\nJADWAL\nPelajaran", use_container_width=True, key="a3"):
+        st.session_state.page = "jadwal"; st.rerun()
+with c4:
+    if st.button("🏠\nBERANDA\nUtama", use_container_width=True, key="a4"):
+        st.session_state.page = "beranda"; st.rerun()
 
 st.divider()
+st.markdown("### Aktivitas Kelas")
 menu = st.session_state.page
 
 if menu == "beranda":
@@ -124,7 +135,6 @@ if menu == "beranda":
 elif menu == "absensi":
     st.title("✅ Absen Di Sini")
     kode_input = st.text_input("Kode Absen", placeholder="Masukan Kode Absen")
-    # GPS OTOMATIS, GAK ADA TULISAN LOKASI
     loc = streamlit_geolocation()
     if udah_absen:
         st.success("Kamu udah absen hari ini ✅")
@@ -135,31 +145,15 @@ elif menu == "absensi":
             elif not loc or not loc.get("latitude"):
                 st.error("Coba pencet lagi, izinkan dulu ya!")
             else:
-                try:
-                    lat = float(loc["latitude"])
-                    lon = float(loc["longitude"])
-                    j = jarak_km(lat, lon, KAMPUS_LAT, KAMPUS_LON)
-                    if j <= 1.0:
-                        jam_now = datetime.now().strftime("%H:%M")
-                        st.session_state.absensi.append({"tanggal": hari, "nama": st.session_state.nama, "jam": jam_now})
-                        st.markdown(f"""
-                        <div style='background:#00C853;padding:20px;border-radius:16px;text-align:center;color:white'>
-                            <h2 style='margin:0'>✅ Selamat Belajar!</h2>
-                            <p style='margin:5px 0 0 0'>Absen Berhasil - {jam_now}<br>Kamu Di Kampus!</p>
-                        </div>
-                        """, unsafe_allow_html=True)
-                        st.balloons()
-                        time.sleep(1)
-                        st.rerun()
-                    else:
-                        st.markdown(f"""
-                        <div style='background:#FF4B4B;padding:20px;border-radius:16px;text-align:center;color:white'>
-                            <h2 style='margin:0'>❌ Anda Di Luar Jangkauan!</h2>
-                            <p style='margin:5px 0 0 0'>Balik ke kampus dulu!</p>
-                        </div>
-                        """, unsafe_allow_html=True)
-                except:
-                    st.error("Coba lagi!")
+                lat = float(loc["latitude"]); lon = float(loc["longitude"])
+                j = jarak_km(lat, lon, KAMPUS_LAT, KAMPUS_LON)
+                if j <= 1.0:
+                    jam_now = datetime.now().strftime("%H:%M")
+                    st.session_state.absensi.append({"tanggal": hari, "nama": st.session_state.nama, "jam": jam_now})
+                    st.success(f"✅ Selamat Belajar! Absen Berhasil - {jam_now}")
+                    st.balloons(); time.sleep(1); st.rerun()
+                else:
+                    st.markdown(f"<div style='background:#FF4B4B;padding:20px;border-radius:16px;text-align:center;color:white'><h2>❌ Anda Di Luar Jangkauan!</h2><p>Balik ke kampus dulu!</p></div>", unsafe_allow_html=True)
     st.divider()
     st.write("**Udah Absen:**")
     for a in st.session_state.absensi:
@@ -205,3 +199,11 @@ elif menu == "sandi":
         if st.session_state.USERS[st.session_state.nama] != lama: st.error("Sandi lama salah!")
         elif baru != baru2: st.error("Sandi baru gak sama!")
         else: st.session_state.USERS[st.session_state.nama] = baru; st.success("Sandi berhasil diganti!")
+
+st.markdown("<div style='height:20px;'></div>", unsafe_allow_html=True)
+b1, b2, b3, b4, b5 = st.columns(5)
+if b1.button("🏠\nBeranda"): st.session_state.page="beranda"; st.rerun()
+if b2.button("📋\nAbsen"): st.session_state.page="absensi"; st.rerun()
+if b3.button("💰\nKas"): st.session_state.page="kas"; st.rerun()
+if b4.button("📅\nJadwal"): st.session_state.page="jadwal"; st.rerun()
+if b5.button("👤\nProfil"): st.session_state.page="sandi"; st.rerun()
