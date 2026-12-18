@@ -31,19 +31,22 @@ if st.session_state.show_welcome:
     st.markdown(f"<div style='text-align:center;padding-top:100px;'><div style='font-size:70px;'>🎓</div><div style='color:grey;font-size:14px;'>Selamat Datang,</div><div style='font-size:24px;font-weight:bold;'>{st.session_state.nama}!</div><div style='color:#00C6FF;font-size:14px;'>SIKELAS Kelompok 5</div></div>", unsafe_allow_html=True)
     time.sleep(2); st.session_state.show_welcome=False; st.rerun()
 
-# LOGO GEDE! BACKGROUND ITEM! TOMBOL BAWAH DIHAPUS!
+# FIX: CUMA 4 KOTAK YANG GEDE! TOMBOL LAIN NORMAL!
 st.markdown("""
 <style>
 [data-testid="stHeader"]{display:none !important;}
 [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:10px !important;}
 [data-testid="stHorizontalBlock"]>div{flex:1 !important;min-width:0 !important;}
 .block-container{padding-left:16px !important;padding-right:16px !important;padding-top:12px !important;}
-/* LOGO GEDE BANGET! */
-div[data-testid="stButton"] > button{background:#111 !important;color:white !important;border:1px solid #444 !important;border-radius:16px !important;height:110px !important;}
-div[data-testid="stButton"] > button p{font-size:55px !important;line-height:1 !important;}
-div[data-testid="stButton"] > button > div{font-size:55px !important;}
-/* Tombol setting kanan atas biar kecil */
-div[data-testid="stHorizontalBlock"] button{height:auto !important;}
+/* Tombol biasa = NORMAL, ITEM, KECIL */
+div[data-testid="stButton"] > button{background:#111 !important;color:white !important;border:1px solid #444 !important;border-radius:12px !important;font-size:16px !important;height:auto !important;padding:10px !important;}
+div[data-testid="stButton"] > button p{font-size:16px !important;}
+/* CUMA tombol di baris 2 kolom (4 kotak) yang GEDE! */
+div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button{height:110px !important;}
+div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button p{font-size:55px !important;line-height:1 !important;}
+/* Tombol setting atas kanan biar KECIL lagi, jangan gede! */
+div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button{height:50px !important;}
+div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button p{font-size:24px !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -52,7 +55,6 @@ saldo=150000+sum([x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x in 
 udah_absen=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari for x in st.session_state.absensi)
 menu=st.session_state.page
 
-# HEADER + PENGATURAN PALING ATAS KANAN!
 h1,h2=st.columns([4,1])
 with h1:
     st.markdown("""
@@ -70,7 +72,6 @@ st.markdown(f"<div style='background:#1E90FF;padding:12px;border-radius:14px;col
 st.write("")
 
 if menu=="beranda":
-    # LOGO GEDE! BACKGROUND ITEM! TULISAN KECIL!
     c1,c2=st.columns(2)
     with c1:
         if st.button("📋",use_container_width=True,key="a1"): st.session_state.page="absensi"; st.rerun()
