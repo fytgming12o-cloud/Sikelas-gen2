@@ -7,7 +7,7 @@ from streamlit_geolocation import streamlit_geolocation
 KODE_ABSEN_HARI_INI = "KELAS5"
 st.set_page_config(page_title="SIKELAS", page_icon="🎓", layout="centered")
 
-# CSS - LOGO GAK KEPOTONG + 2x2 GAK NUMPUK + BAWAH NEMPEL
+# CSS FIX - CUMA KENA KOTAK 2x2 DOANG, GAK KENA TOMBOL MASUK LAGI!
 st.markdown("""
 <style>
 [data-testid="stHeader"]{display:none !important;}
@@ -15,14 +15,7 @@ st.markdown("""
 header{display:none !important;}
 [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:10px !important;}
 [data-testid="stHorizontalBlock"]>div{flex:1 !important;min-width:0 !important;}
-div[data-testid="stButton"]>button{height:110px !important;border-radius:20px !important;font-weight:bold !important;white-space:pre-line !important;}
-.block-container{padding-left:16px !important;padding-right:16px !important;padding-top:12px !important;padding-bottom:120px !important;}
-/* BAWAH NEMPEL KAYAK CONTOH */
-div[data-testid="stVerticalBlock"] > div:nth-last-child(2){
-    position:fixed !important;bottom:0 !important;left:0 !important;right:0 !important;
-    background:#111 !important;padding:10px 10px 18px 10px !important;z-index:999999 !important;border-top:1px solid #333 !important;
-}
-div[data-testid="stVerticalBlock"] > div:nth-last-child(2) button{height:50px !important;border-radius:12px !important;}
+.block-container{padding-left:16px !important;padding-right:16px !important;padding-top:12px !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -54,7 +47,6 @@ hari=datetime.now().strftime("%d-%m-%Y")
 saldo=150000+sum([x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x in st.session_state.kas])
 udah_absen=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari for x in st.session_state.absensi)
 
-# 1. LOGO KIRI - GAK KEPOTONG LAGI, KAYAK CONTOH
 st.markdown("""
 <div style="display:flex;align-items:center;gap:12px;padding-left:4px;padding-top:6px;">
   <img src="https://cdn-icons-png.flaticon.com/512/2641/2641437.png" width="52" style="flex-shrink:0;">
@@ -62,13 +54,10 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 st.write("")
-# 2. HALO
 st.markdown(f"""<div style="background:#2A2A2A;padding:14px 16px;border-radius:16px;border:1px solid #444;display:flex;justify-content:space-between;align-items:center;"><b>Halo, {st.session_state.nama} 👋</b><span style="font-size:28px;">👤</span></div>""", unsafe_allow_html=True)
 st.write("")
-# 3. TANGGAL BIRU
 st.markdown(f"<div style='background:linear-gradient(135deg,#1E90FF,#00C6FF);padding:14px;border-radius:16px;color:white;font-size:13px;'>📅 {hari} | {KAMPUS_ALAMAT}</div>", unsafe_allow_html=True)
 st.write("")
-# 4. KOTAK 2x2 KAYAK CONTOH - GAK NUMPUK
 c1,c2=st.columns(2)
 with c1:
     if st.button("📋\nABSEN\nPresensi",use_container_width=True,key="a1"): st.session_state.page="absensi"; st.rerun()
@@ -80,7 +69,6 @@ with c3:
 with c4:
     if st.button("🏠\nBERANDA\nUtama",use_container_width=True,key="a4"): st.session_state.page="beranda"; st.rerun()
 st.write("")
-# 5. AKTIVITAS KELAS
 st.markdown("### Aktivitas Kelas")
 menu=st.session_state.page
 if menu=="beranda":
@@ -130,7 +118,8 @@ elif menu=="sandi":
         else: st.session_state.USERS[st.session_state.nama]=baru; st.success("Sandi berhasil diganti!")
     if st.button("🚪 Logout",use_container_width=True): st.session_state.login=False; st.session_state.page="beranda"; st.rerun()
 
-# 6. BAWAH NEMPEL DI LAYAR KAYAK CONTOH - GESER TETEP ADA!
+# BAWAH - UDAH DIBENERIN TYPO-NYA! TADI paghGBe, SEKARANG page!
+st.divider()
 b1,b2,b3,b4,b5=st.columns(5)
 if b1.button("🏠"): st.session_state.page="beranda"; st.rerun()
 if b2.button("📋"): st.session_state.page="absensi"; st.rerun()
