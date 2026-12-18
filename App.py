@@ -41,9 +41,12 @@ div[data-testid="stButton"] > button{background:#111 !important;color:white !imp
 div[data-testid="stButton"] > button p{font-size:16px !important;}
 div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button{height:110px !important;}
 div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button p{font-size:55px !important;line-height:1 !important;}
-/* TITIK 3 KAYAK GOOGLE! GAK PAKE KOTAK ITEM! POLOS! TITIKNYA ITEM! */
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button{background:transparent !important;border:none !important;box-shadow:none !important;height:50px !important;padding:0px !important;}
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button p{font-size:32px !important;font-weight:bold !important;color:#111 !important;letter-spacing:0px !important;}
+/* TITIK 3 KEPOJOKIN + KECIL AJA + BISA DI KLIK! KAYAK GOOGLE! */
+div[data-testid="stHorizontalBlock"]:first-of-type{margin-bottom:-10px !important;}
+div[data-testid="stHorizontalBlock"]:first-of-type > div:last-child{display:flex !important;justify-content:flex-end !important;align-items:flex-start !important;}
+div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"]{width:32px !important;margin-left:auto !important;}
+div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button{background:transparent !important;border:none !important;box-shadow:none !important;height:32px !important;width:32px !important;padding:0px !important;min-width:32px !important;}
+div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button p{font-size:22px !important;font-weight:bold !important;color:#111 !important;line-height:1 !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -52,7 +55,8 @@ saldo=150000+sum([x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x in 
 udah_absen=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari for x in st.session_state.absensi)
 menu=st.session_state.page
 
-h1,h2=st.columns([4,1])
+# HEADER: 5:1 BIAR TITIK 3 NEMPEL POJOK KANAN!
+h1,h2=st.columns([5,1])
 with h1:
     st.markdown("""
     <div style="display:flex;align-items:center;gap:10px;">
@@ -61,7 +65,7 @@ with h1:
     </div>
     """, unsafe_allow_html=True)
 with h2:
-    if st.button("⋮",use_container_width=True,key="setting_top"): st.session_state.page="pengaturan"; st.rerun()
+    if st.button("⋮",key="setting_top"): st.session_state.page="pengaturan"; st.rerun()
 st.write("")
 st.markdown(f"""<div style="background:#2A2A2A;padding:12px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;"><b style="color:white;font-size:15px;">Halo, {st.session_state.nama} 👋</b><span style="font-size:26px;">👤</span></div>""", unsafe_allow_html=True)
 st.write("")
