@@ -37,6 +37,8 @@ st.markdown("""
 [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:10px !important;}
 [data-testid="stHorizontalBlock"]>div{flex:1 !important;min-width:0 !important;}
 .block-container{padding-left:16px !important;padding-right:16px !important;padding-top:12px !important;}
+div[data-testid="stButton"] > button{background:#111 !important;color:white !important;border:1px solid #444 !important;border-radius:16px !important;font-size:38px !important;height:90px !important;}
+div[data-testid="stVerticalBlock"] > div:last-child button{height:55px !important;font-size:24px !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -58,22 +60,21 @@ st.markdown(f"<div style='background:#1E90FF;padding:12px;border-radius:14px;col
 st.write("")
 
 if menu=="beranda":
-    # LOGONYA AJA! GAK USAH PAKE WARNA! YANG PENTING BISA DI KLIK!
-    # Logo gede jadi tombol langsung!
+    # TULISAN KECIL AJA! BACKGROUND ITEM + BISA DI KLIK!
     c1,c2=st.columns(2)
     with c1:
-        if st.button("📋\n\nABSEN",use_container_width=True,key="a1"): st.session_state.page="absensi"; st.rerun()
-        st.caption("Presensi")
+        if st.button("📋",use_container_width=True,key="a1"): st.session_state.page="absensi"; st.rerun()
+        st.markdown("<div style='text-align:center;'><b style='font-size:13px;'>ABSEN</b><br><span style='font-size:11px;color:grey;'>Presensi</span></div>", unsafe_allow_html=True)
     with c2:
-        if st.button("💰\n\nBAYAR KAS",use_container_width=True,key="a2"): st.session_state.page="kas"; st.rerun()
-        st.caption("Iuran Kelas")
+        if st.button("💰",use_container_width=True,key="a2"): st.session_state.page="kas"; st.rerun()
+        st.markdown("<div style='text-align:center;'><b style='font-size:13px;'>BAYAR KAS</b><br><span style='font-size:11px;color:grey;'>Iuran Kelas</span></div>", unsafe_allow_html=True)
     c3,c4=st.columns(2)
     with c3:
-        if st.button("📅\n\nJADWAL",use_container_width=True,key="a3"): st.session_state.page="jadwal"; st.rerun()
-        st.caption("Pelajaran")
+        if st.button("📅",use_container_width=True,key="a3"): st.session_state.page="jadwal"; st.rerun()
+        st.markdown("<div style='text-align:center;'><b style='font-size:13px;'>JADWAL</b><br><span style='font-size:11px;color:grey;'>Pelajaran</span></div>", unsafe_allow_html=True)
     with c4:
-        if st.button("🏠\n\nBERANDA",use_container_width=True,key="a4"): st.session_state.page="beranda"; st.rerun()
-        st.caption("Utama")
+        if st.button("🏠",use_container_width=True,key="a4"): st.session_state.page="beranda"; st.rerun()
+        st.markdown("<div style='text-align:center;'><b style='font-size:13px;'>BERANDA</b><br><span style='font-size:11px;color:grey;'>Utama</span></div>", unsafe_allow_html=True)
     st.write("")
     st.markdown("<div style='font-size:20px;font-weight:bold;margin-bottom:8px;'>Aktivitas Kelas</div>", unsafe_allow_html=True)
     col1,col2=st.columns(2); col1.metric("💰 Saldo Kas",f"Rp {saldo:,}"); col2.metric("✅ Absen Hari Ini",f"{len([x for x in st.session_state.absensi if x['tanggal']==hari])} / {len(NAMA)}")
@@ -133,9 +134,18 @@ elif menu=="sandi":
 
 st.divider()
 b1,b2,b3,b4,b5=st.columns(5)
-if b1.button("🏠"): st.session_state.page="beranda"; st.rerun()
-if b2.button("📋"): st.session_state.page="absensi"; st.rerun()
-if b3.button("💰"): st.session_state.page="kas"; st.rerun()
-if b4.button("📅"): st.session_state.page="jadwal"; st.rerun()
-if b5.button("👤"): st.session_state.page="sandi"; st.rerun()
-st.caption("Beranda | Absen | Kas | Jadwal | Profil")
+with b1:
+    if st.button("🏠",use_container_width=True): st.session_state.page="beranda"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Beranda</div>", unsafe_allow_html=True)
+with b2:
+    if st.button("📋",use_container_width=True): st.session_state.page="absensi"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Absen</div>", unsafe_allow_html=True)
+with b3:
+    if st.button("💰",use_container_width=True): st.session_state.page="kas"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Kas</div>", unsafe_allow_html=True)
+with b4:
+    if st.button("📅",use_container_width=True): st.session_state.page="jadwal"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Jadwal</div>", unsafe_allow_html=True)
+with b5:
+    if st.button("👤",use_container_width=True): st.session_state.page="sandi"; st.rerun()
+    st.markdown("<div style='text-align:center;font-size:11px;'>Profil</div>", unsafe_allow_html=True)
