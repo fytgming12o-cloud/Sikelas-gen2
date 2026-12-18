@@ -31,18 +31,12 @@ if st.session_state.show_welcome:
     st.markdown(f"<div style='text-align:center;padding-top:110px;'><div style='font-size:80px;'>🎓</div><div style='color:grey;'>Selamat Datang,</div><div style='font-size:26px;font-weight:bold;'>{st.session_state.nama}!</div><div style='color:#00C6FF;'>SIKELAS Kelompok 5</div></div>", unsafe_allow_html=True)
     time.sleep(2); st.session_state.show_welcome=False; st.rerun()
 
-# CSS CUMA SETELAH LOGIN - BIAR GAK KENA HALAMAN LOGIN!
 st.markdown("""
 <style>
 [data-testid="stHeader"]{display:none !important;}
 [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:10px !important;}
 [data-testid="stHorizontalBlock"]>div{flex:1 !important;min-width:0 !important;}
 .block-container{padding-left:16px !important;padding-right:16px !important;padding-top:12px !important;padding-bottom:110px !important;}
-/* WARNA JELAS - CUMA BUAT 4 KOTAK 2x2 */
-div[data-testid="stVerticalBlock"] > div:nth-child(4) button{background:#E53935 !important;color:white !important;border:none !important;height:110px !important;border-radius:20px !important;font-weight:bold !important;white-space:pre-line !important;}
-div[data-testid="stVerticalBlock"] > div:nth-child(5) button{background:#FFB300 !important;color:#222 !important;border:none !important;height:110px !important;border-radius:20px !important;font-weight:bold !important;white-space:pre-line !important;}
-div[data-testid="stVerticalBlock"] > div:nth-child(6) button{background:#7C4DFF !important;color:white !important;border:none !important;height:110px !important;border-radius:20px !important;font-weight:bold !important;white-space:pre-line !important;}
-div[data-testid="stVerticalBlock"] > div:nth-child(7) button{background:#34495E !important;color:white !important;border:1px solid #444 !important;height:110px !important;border-radius:20px !important;font-weight:bold !important;white-space:pre-line !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -50,7 +44,6 @@ hari=datetime.now().strftime("%d-%m-%Y")
 saldo=150000+sum([x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x in st.session_state.kas])
 udah_absen=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari for x in st.session_state.absensi)
 
-# LOGO - PAKE EMOJI 🎓, BUKAN GAMBAR ROL CAT LAGI!
 st.markdown("""
 <div style="display:flex;align-items:center;gap:12px;padding-left:4px;padding-top:6px;">
   <div style="font-size:52px;line-height:1;">🎓</div>
@@ -62,8 +55,6 @@ st.markdown(f"""<div style="background:#2A2A2A;padding:14px 16px;border-radius:1
 st.write("")
 st.markdown(f"<div style='background:linear-gradient(135deg,#1E90FF,#00C6FF);padding:14px;border-radius:16px;color:white;font-size:13px;'>📅 {hari} | {KAMPUS_ALAMAT}</div>", unsafe_allow_html=True)
 st.write("")
-
-# 2x2 - WARNA JELAS: MERAH, KUNING, UNGU, ABU
 c1,c2=st.columns(2)
 with c1:
     if st.button("📋\nABSEN\nPresensi",use_container_width=True,key="a1"): st.session_state.page="absensi"; st.rerun()
@@ -94,7 +85,8 @@ elif menu=="absensi":
             elif not loc or not loc.get("latitude"): st.error("Coba pencet lagi, izinkan dulu ya!")
             else:
                 lat=float(loc["latitude"]); lon=float(loc["longitude"]); j=jarak_km(lat,lon,KAMPUS_LAT,KAMPUS_LON)
-                if j<=100.0:
+                # UDAH DIBALIKIN KE 1.0 - CUMA BISA ABSEN DI KAMPUS!
+                if j<=1.0:
                     jam_now=datetime.now().strftime("%H:%M"); st.session_state.absensi.append({"tanggal":hari,"nama":st.session_state.nama,"jam":jam_now}); st.success(f"✅ Selamat Belajar! Absen Berhasil - {jam_now}"); st.balloons(); time.sleep(1); st.rerun()
                 else: st.error("❌ Anda Di Luar Jangkauan! Balik ke kampus dulu!")
     st.divider(); st.write("**Udah Absen:**")
@@ -109,28 +101,3 @@ elif menu=="kas":
         st.session_state.kas.append({"tanggal":hari,"nama":st.session_state.nama,"jenis":"Masuk","jumlah":2000,"ket":"Kas"}); st.success("Terima Kasih Udah Bayar Kas 🙏"); st.balloons()
     st.divider()
     if st.session_state.kas: st.dataframe(pd.DataFrame(st.session_state.kas),use_container_width=True)
-    else: st.write("Belum ada transaksi")
-elif menu=="jadwal":
-    st.title("📅 Jadwal Kuliah"); st.subheader("KAMIS - Online / Zoom")
-    st.dataframe(pd.DataFrame([{"Jam":"16.00 - 17.00","Matkul":"Agama","Dosen":"Dr. Arsyad","Ruang":"Gabungan / Zoom"},{"Jam":"17.00 - 18.10","Matkul":"Pancasila","Dosen":"Chikal Akmal Fauzi, S.Sos.","Ruang":"Gabungan / Zoom"},{"Jam":"18.30 - 19.30","Matkul":"Kreativitas, Inovasi, dan Design Thinking","Dosen":"Rizki Riyanto, M.Pd.","Ruang":"Gabungan / Zoom"},{"Jam":"19.40 - 20.40","Matkul":"Pengembangan Karakter, Soft Skill Wirausaha dan Etika Profesi","Dosen":"Yusfitriadi, M.Pd.","Ruang":"Gabungan / Zoom"}]),use_container_width=True,hide_index=True)
-    st.subheader("SABTU - Offline di Kampus")
-    st.dataframe(pd.DataFrame([{"Jam":"08.00 - 09.00","Matkul":"Dasar-Dasar Pemrograman","Dosen":"Niko Sasvito, M.Kom.","Ruang":"RUANG 4"},{"Jam":"09.10 - 10.10","Matkul":"Dasar Sistem Informasi","Dosen":"Agus Sulistia, S.Kom., M.Kom.","Ruang":"RUANG 4"},{"Jam":"10.20 - 11.20","Matkul":"Literasi Digital & AI Dasar","Dosen":"Yusfitriadi, M.Pd.","Ruang":"RUANG 4"},{"Jam":"11.30 - 12.30","Matkul":"Matematika Diskret","Dosen":"Mustopa, M.Mat.","Ruang":"RUANG 4"}]),use_container_width=True,hide_index=True)
-elif menu=="sandi":
-    st.title("👤 Profil"); st.write(f"Nama: **{st.session_state.nama}**")
-    lama=st.text_input("Sandi Lama",type="password"); baru=st.text_input("Sandi Baru",type="password"); baru2=st.text_input("Ulangi Sandi Baru",type="password")
-    if st.button("Simpan",use_container_width=True,type="primary"):
-        if st.session_state.USERS[st.session_state.nama]!=lama: st.error("Sandi lama salah!")
-        elif baru!=baru2: st.error("Sandi baru gak sama!")
-        else: st.session_state.USERS[st.session_state.nama]=baru; st.success("Sandi berhasil diganti!")
-    if st.button("🚪 Logout",use_container_width=True): st.session_state.login=False; st.session_state.page="beranda"; st.rerun()
-
-# BAWAH - PAKE CONTAINER BIAR BISA NEMPEL, TAPI GAK KENA LOGIN
-with st.container():
-    st.divider()
-    b1,b2,b3,b4,b5=st.columns(5)
-    if b1.button("🏠"): st.session_state.page="beranda"; st.rerun()
-    if b2.button("📋"): st.session_state.page="absensi"; st.rerun()
-    if b3.button("💰"): st.session_state.page="kas"; st.rerun()
-    if b4.button("📅"): st.session_state.page="jadwal"; st.rerun()
-    if b5.button("👤"): st.session_state.page="sandi"; st.rerun()
-    st.caption("Beranda | Absen | Kas | Jadwal | Profil")
