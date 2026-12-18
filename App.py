@@ -41,8 +41,9 @@ div[data-testid="stButton"] > button{background:#111 !important;color:white !imp
 div[data-testid="stButton"] > button p{font-size:16px !important;}
 div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button{height:110px !important;}
 div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button p{font-size:55px !important;line-height:1 !important;}
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button{height:50px !important;}
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button p{font-size:28px !important;font-weight:bold !important;letter-spacing:2px !important;}
+/* TITIK 3 KAYAK GOOGLE! GAK PAKE KOTAK ITEM! POLOS! TITIKNYA ITEM! */
+div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button{background:transparent !important;border:none !important;box-shadow:none !important;height:50px !important;padding:0px !important;}
+div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button p{font-size:32px !important;font-weight:bold !important;color:#111 !important;letter-spacing:0px !important;}
 </style>
 """, unsafe_allow_html=True)
 
