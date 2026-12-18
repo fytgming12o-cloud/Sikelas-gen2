@@ -6,7 +6,6 @@ from streamlit_geolocation import streamlit_geolocation
 
 KODE_ABSEN_HARI_INI = "KELAS5"
 st.set_page_config(page_title="SIKELAS", page_icon="🎓", layout="centered")
-st.markdown("<style>.stApp{background:#0F0F0F;color:white;} [data-testid='stHeader']{display:none;} .block-container{padding-top:10px;padding-bottom:10px;}</style>", unsafe_allow_html=True)
 
 KAMPUS_LAT = -6.575883
 KAMPUS_LON = 106.650615
@@ -22,12 +21,6 @@ if "USERS" not in st.session_state: st.session_state.USERS={n:"12345" for n in N
 if "login" not in st.session_state:
     st.session_state.login=False; st.session_state.nama=""; st.session_state.absensi=[]; st.session_state.kas=[]; st.session_state.pengumuman=["Selamat datang di SIKELAS Kelompok 5!"]; st.session_state.show_welcome=False
 if "page" not in st.session_state: st.session_state.page="beranda"
-
-# NAVIGASI LEWAT LINK - BIAR KOTAK BISA DI KLIK
-qp = st.query_params
-if "page" in qp:
-    st.session_state.page = qp["page"]
-    st.query_params.clear()
 
 if not st.session_state.login:
     st.markdown("<div style='text-align:center;padding-top:70px;'><div style='font-size:60px;'>🎓</div><h1 style='margin:0;'>SIKELAS</h1><p style='color:#00C6FF;'>Sistem Informasi Kelas</p><p style='color:grey;font-size:12px;'>Kelompok 5 - ITB Vinus Bogor</p></div>", unsafe_allow_html=True)
@@ -47,7 +40,6 @@ hari = datetime.now().strftime("%d-%m-%Y")
 saldo = 150000 + sum([x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x in st.session_state.kas])
 udah_absen = any(x["nama"]==st.session_state.nama and x["tanggal"]==hari for x in st.session_state.absensi)
 
-# HEADER KIRI - PERSIS SS LU
 st.markdown("""
 <div style="display:flex;align-items:center;gap:10px;">
   <div style="font-size:42px;">🎓</div>
@@ -64,32 +56,29 @@ st.write("")
 st.markdown(f"<div style='background:linear-gradient(135deg,#1E90FF,#00C6FF);padding:14px;border-radius:16px;color:white;font-size:13px;'>📅 {hari} | {KAMPUS_ALAMAT}</div>", unsafe_allow_html=True)
 st.write("")
 
-# 4 KOTAK WARNA - BISA DI KLIK - PERSIS SS LU
-st.markdown("""
-<style>
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.card{border-radius:20px;padding:22px 10px;text-align:center;color:white;text-decoration:none;display:block;}
-.card b{font-size:19px;} .card p{margin:4px 0 0 0;font-size:13px;opacity:0.85;}
-.red{background:linear-gradient(135deg,#E53935,#FF6B6B);}
-.gold{background:linear-gradient(135deg,#D99A00,#FFB300);}
-.purple{background:linear-gradient(135deg,#5E35B1,#7C4DFF);}
-.dark{background:linear-gradient(135deg,#2C3E50,#34495E);border:1px solid #444;}
-.icon{font-size:52px;}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#111;display:flex;justify-content:space-around;padding:10px 0 12px;border-top:1px solid #333;z-index:999;}
-.bottom a{color:white;text-decoration:none;text-align:center;font-size:12px;}
-.bottom a span{font-size:22px;display:block;}
-</style>
-<div class="grid">
-  <a class="card red" href="?page=absensi"><div class="icon">📋</div><b>ABSEN</b><p>Presensi</p></a>
-  <a class="card gold" href="?page=kas"><div class="icon">💰</div><b>BAYAR KAS</b><p>Iuran Kelas</p></a>
-  <a class="card purple" href="?page=jadwal"><div class="icon">📅</div><b>JADWAL</b><p>Pelajaran</p></a>
-  <a class="card dark" href="?page=beranda"><div class="icon">🏫</div><b>BERANDA</b><p>Utama</p></a>
-</div>
-""", unsafe_allow_html=True)
-st.write("")
+# KOTAK 2x2 PAKE BUTTON BIAR GAK LOGOUT
+# Warna diatur per tombol pake container terpisah, bukan link!
+with st.container():
+    st.markdown("<style>div[data-testid='stVerticalBlock'] > div:nth-child(1) button{background:#E53935 !important;color:white !important;}</style>", unsafe_allow_html=True)
+    c1, c2 = st.columns(2)
+    with c1:
+        if st.button("📋\nABSEN\nPresensi", use_container_width=True, key="k_absen"):
+            st.session_state.page="absensi"; st.rerun()
+    with c2:
+        if st.button("💰\nBAYAR KAS\nIuran Kelas", use_container_width=True, key="k_kas"):
+            st.session_state.page="kas"; st.rerun()
+with st.container():
+    c3, c4 = st.columns(2)
+    with c3:
+        if st.button("📅\nJADWAL\nPelajaran", use_container_width=True, key="k_jadwal"):
+            st.session_state.page="jadwal"; st.rerun()
+    with c4:
+        if st.button("🏠\nBERANDA\nUtama", use_container_width=True, key="k_beranda"):
+            st.session_state.page="beranda"; st.rerun()
+
+st.divider()
 st.markdown("### Aktivitas Kelas")
 menu = st.session_state.page
-
 if menu=="beranda":
     c1,c2=st.columns(2)
     c1.metric("💰 Saldo Kas", f"Rp {saldo:,}")
@@ -100,7 +89,6 @@ if menu=="beranda":
     if st.session_state.absensi:
         for a in st.session_state.absensi[-5:][::-1]: st.write(f"- {a['nama']} - {a['jam']}")
     else: st.write("Belum ada yang absen")
-
 elif menu=="absensi":
     st.title("✅ Absen Di Sini")
     kode_input=st.text_input("Kode Absen", placeholder="Masukan Kode Absen")
@@ -125,7 +113,6 @@ elif menu=="absensi":
     an=[x["nama"] for x in st.session_state.absensi if x["tanggal"]==hari]
     for n in NAMA:
         if n not in an: st.write(f"❌ {n}")
-
 elif menu=="kas":
     st.title("💰 Bayar Kas")
     st.metric("Saldo", f"Rp {saldo:,}")
@@ -135,18 +122,15 @@ elif menu=="kas":
     st.divider()
     if st.session_state.kas: st.dataframe(pd.DataFrame(st.session_state.kas), use_container_width=True)
     else: st.write("Belum ada transaksi")
-
 elif menu=="jadwal":
     st.title("📅 Jadwal Kuliah")
     st.subheader("KAMIS - Online / Zoom")
     st.dataframe(pd.DataFrame([{"Jam":"16.00 - 17.00","Matkul":"Agama","Dosen":"Dr. Arsyad","Ruang":"Gabungan / Zoom"},{"Jam":"17.00 - 18.10","Matkul":"Pancasila","Dosen":"Chikal Akmal Fauzi, S.Sos.","Ruang":"Gabungan / Zoom"},{"Jam":"18.30 - 19.30","Matkul":"Kreativitas, Inovasi, dan Design Thinking","Dosen":"Rizki Riyanto, M.Pd.","Ruang":"Gabungan / Zoom"},{"Jam":"19.40 - 20.40","Matkul":"Pengembangan Karakter, Soft Skill Wirausaha dan Etika Profesi","Dosen":"Yusfitriadi, M.Pd.","Ruang":"Gabungan / Zoom"}]), use_container_width=True, hide_index=True)
     st.subheader("SABTU - Offline di Kampus")
     st.dataframe(pd.DataFrame([{"Jam":"08.00 - 09.00","Matkul":"Dasar-Dasar Pemrograman","Dosen":"Niko Sasvito, M.Kom.","Ruang":"RUANG 4"},{"Jam":"09.10 - 10.10","Matkul":"Dasar Sistem Informasi","Dosen":"Agus Sulistia, S.Kom., M.Kom.","Ruang":"RUANG 4"},{"Jam":"10.20 - 11.20","Matkul":"Literasi Digital & AI Dasar","Dosen":"Yusfitriadi, M.Pd.","Ruang":"RUANG 4"},{"Jam":"11.30 - 12.30","Matkul":"Matematika Diskret","Dosen":"Mustopa, M.Mat.","Ruang":"RUANG 4"}]), use_container_width=True, hide_index=True)
-
 elif menu=="sandi":
     st.title("👤 Profil")
     st.write(f"Nama: **{st.session_state.nama}**")
-    st.write("Kelompok 5 - ITB Vinus Bogor")
     lama=st.text_input("Sandi Lama", type="password"); baru=st.text_input("Sandi Baru", type="password"); baru2=st.text_input("Ulangi Sandi Baru", type="password")
     if st.button("Simpan", use_container_width=True, type="primary"):
         if st.session_state.USERS[st.session_state.nama]!=lama: st.error("Sandi lama salah!")
@@ -155,14 +139,11 @@ elif menu=="sandi":
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.login=False; st.session_state.page="beranda"; st.rerun()
 
-# BOTTOM NAV - BISA DI KLIK
-st.markdown("""
-<div class="bottom">
-  <a href="?page=beranda"><span>🏠</span>Beranda</a>
-  <a href="?page=absensi"><span>📋</span>Absen</a>
-  <a href="?page=kas"><span>💰</span>Kas</a>
-  <a href="?page=jadwal"><span>📅</span>Jadwal</a>
-  <a href="?page=sandi"><span>👤</span>Profil</a>
-</div>
-<div style="height:70px;"></div>
-""", unsafe_allow_html=True)
+st.divider()
+b1,b2,b3,b4,b5=st.columns(5)
+if b1.button("🏠"): st.session_state.page="beranda"; st.rerun()
+if b2.button("📋"): st.session_state.page="absensi"; st.rerun()
+if b3.button("💰"): st.session_state.page="kas"; st.rerun()
+if b4.button("📅"): st.session_state.page="jadwal"; st.rerun()
+if b5.button("👤"): st.session_state.page="sandi"; st.rerun()
+st.caption("Beranda | Absen | Kas | Jadwal | Profil")
