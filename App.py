@@ -31,22 +31,18 @@ if st.session_state.show_welcome:
     st.markdown(f"<div style='text-align:center;padding-top:100px;'><div style='font-size:70px;'>🎓</div><div style='color:grey;font-size:14px;'>Selamat Datang,</div><div style='font-size:24px;font-weight:bold;'>{st.session_state.nama}!</div><div style='color:#00C6FF;font-size:14px;'>SIKELAS Kelompok 5</div></div>", unsafe_allow_html=True)
     time.sleep(2); st.session_state.show_welcome=False; st.rerun()
 
-# FIX: CUMA 4 KOTAK YANG GEDE! TOMBOL LAIN NORMAL!
 st.markdown("""
 <style>
 [data-testid="stHeader"]{display:none !important;}
 [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:10px !important;}
 [data-testid="stHorizontalBlock"]>div{flex:1 !important;min-width:0 !important;}
 .block-container{padding-left:16px !important;padding-right:16px !important;padding-top:12px !important;}
-/* Tombol biasa = NORMAL, ITEM, KECIL */
 div[data-testid="stButton"] > button{background:#111 !important;color:white !important;border:1px solid #444 !important;border-radius:12px !important;font-size:16px !important;height:auto !important;padding:10px !important;}
 div[data-testid="stButton"] > button p{font-size:16px !important;}
-/* CUMA tombol di baris 2 kolom (4 kotak) yang GEDE! */
 div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button{height:110px !important;}
 div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button p{font-size:55px !important;line-height:1 !important;}
-/* Tombol setting atas kanan biar KECIL lagi, jangan gede! */
 div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button{height:50px !important;}
-div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button p{font-size:24px !important;}
+div[data-testid="stHorizontalBlock"]:first-of-type div[data-testid="stButton"] > button p{font-size:28px !important;font-weight:bold !important;letter-spacing:2px !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -64,7 +60,7 @@ with h1:
     </div>
     """, unsafe_allow_html=True)
 with h2:
-    if st.button("⚙️",use_container_width=True,key="setting_top"): st.session_state.page="pengaturan"; st.rerun()
+    if st.button("⋮",use_container_width=True,key="setting_top"): st.session_state.page="pengaturan"; st.rerun()
 st.write("")
 st.markdown(f"""<div style="background:#2A2A2A;padding:12px 14px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;"><b style="color:white;font-size:15px;">Halo, {st.session_state.nama} 👋</b><span style="font-size:26px;">👤</span></div>""", unsafe_allow_html=True)
 st.write("")
@@ -134,7 +130,7 @@ elif menu=="jadwal":
     st.dataframe(pd.DataFrame([{"Jam":"08.00 - 09.00","Matkul":"Dasar-Dasar Pemrograman","Dosen":"Niko Sasvito, M.Kom.","Ruang":"RUANG 4"},{"Jam":"09.10 - 10.10","Matkul":"Dasar Sistem Informasi","Dosen":"Agus Sulistia, S.Kom., M.Kom.","Ruang":"RUANG 4"},{"Jam":"10.20 - 11.20","Matkul":"Literasi Digital & AI Dasar","Dosen":"Yusfitriadi, M.Pd.","Ruang":"RUANG 4"},{"Jam":"11.30 - 12.30","Matkul":"Matematika Diskret","Dosen":"Mustopa, M.Mat.","Ruang":"RUANG 4"}]),use_container_width=True,hide_index=True)
 elif menu=="pengaturan":
     if st.button("⬅️ Kembali",use_container_width=True): st.session_state.page="beranda"; st.rerun()
-    st.markdown("<div style='font-size:22px;font-weight:bold;'>⚙️ Pengaturan</div>", unsafe_allow_html=True)
+    st.markdown("<div style='font-size:22px;font-weight:bold;'>⋮ Pengaturan</div>", unsafe_allow_html=True)
     st.write(f"Nama: **{st.session_state.nama}**")
     st.divider()
     st.markdown("<div style='font-size:16px;font-weight:bold;'>🔑 Ganti Sandi</div>", unsafe_allow_html=True)
