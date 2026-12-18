@@ -123,23 +123,36 @@ if menu == "beranda":
 
 elif menu == "absensi":
     st.title("✅ Absen Di Sini")
-    # GPS JALAN DI BELAKANG, GAK ADA TULISAN RIBET LAGI
-    lat_q = st.query_params.get("lat", ""); lon_q = st.query_params.get("lon", "")
-    # Ambil GPS diam-diam
-    components.html("""<script>navigator.geolocation.getCurrentPosition((p)=>{const url = new URL(window.parent.location.href);url.searchParams.set('lat', p.coords.latitude);url.searchParams.set('lon', p.coords.longitude);if(!window.parent.location.href.includes('lat=')){window.parent.location.href = url.toString();}});</script>""", height=0)
-
     kode_input = st.text_input("Kode Absen", placeholder="Masukan Kode Absen")
-    
+    lat_q = st.query_params.get("lat", "")
+    lon_q = st.query_params.get("lon", "")
+    kode_q = st.query_params.get("kode", "")
+
     if udah_absen:
         st.success("Kamu udah absen hari ini ✅")
     else:
-        if st.button("ABSEN DI SINI", use_container_width=True, type="primary"):
-            # PAS PENCET, BARU CEK GPS + KODE
-            if kode_input.strip().upper() != KODE_ABSEN_HARI_INI:
+        # TOMBOL ABSEN = TOMBOL GPS, GAK ADA TULISAN LOKASI SAMA SEKALI
+        components.html(f"""
+        <button onclick="absen()" style="width:100%;padding:16px;background:#FF4B4B;color:white;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;">ABSEN DI SINI</button>
+        <script>
+        function absen(){{
+          navigator.geolocation.getCurrentPosition(function(p){{
+            let url = new URL(window.parent.location.href);
+            url.searchParams.set('lat', p.coords.latitude);
+            url.searchParams.set('lon', p.coords.longitude);
+            url.searchParams.set('kode', document.getElementById('kode_input') ? document.getElementById('kode_input').value : '');
+            window.parent.location.href = url.toString();
+          }}, function(e){{
+            alert('Izinkan akses dulu ya, terus pencet lagi!');
+          }}, {{enableHighAccuracy:true, timeout:15000}});
+        }}
+        </script>
+        """, height=70)
+
+        # Kalo udah ada lat/lon + kode dari tombol di atas, langsung proses diam-diam
+        if lat_q and lon_q and kode_q:
+            if kode_q.strip().upper() != KODE_ABSEN_HARI_INI:
                 st.error("❌ Kode Salah! Tanya ke Ketua Kelas!")
-            elif not lat_q or not lon_q:
-                st.warning("📍 GPS belum ke-detect, izinkan lokasi dulu terus pencet lagi!")
-                st.rerun()
             else:
                 try:
                     lat = float(lat_q); lon = float(lon_q)
@@ -150,21 +163,22 @@ elif menu == "absensi":
                         st.markdown(f"""
                         <div style='background:#00C853;padding:20px;border-radius:16px;text-align:center;color:white'>
                             <h2 style='margin:0'>✅ Selamat Belajar!</h2>
-                            <p style='margin:5px 0 0 0'>Absen Berhasil - {jam_now}<br>GPS Aktif, Kamu Di Kampus!</p>
+                            <p style='margin:5px 0 0 0'>Absen Berhasil - {jam_now}<br>Kamu Di Kampus!</p>
                         </div>
                         """, unsafe_allow_html=True)
                         st.balloons()
                         time.sleep(1)
+                        st.query_params.clear()
                         st.rerun()
                     else:
                         st.markdown(f"""
                         <div style='background:#FF4B4B;padding:20px;border-radius:16px;text-align:center;color:white'>
                             <h2 style='margin:0'>❌ Anda Di Luar Jangkauan!</h2>
-                            <p style='margin:5px 0 0 0'>Jarak kamu {j*1000:.0f} meter dari kampus<br>Balik ke kampus dulu!</p>
+                            <p style='margin:5px 0 0 0'>Balik ke kampus dulu!</p>
                         </div>
                         """, unsafe_allow_html=True)
                 except:
-                    st.error("GPS error, coba lagi!")
+                    st.error("Coba lagi!")
 
     st.divider()
     st.write("**Udah Absen:**")
