@@ -31,7 +31,6 @@ if st.session_state.show_welcome:
     st.markdown(f"<div style='text-align:center;padding-top:100px;'><div style='font-size:70px;'>🎓</div><div style='color:grey;font-size:14px;'>Selamat Datang,</div><div style='font-size:24px;font-weight:bold;'>{st.session_state.nama}!</div><div style='color:#00C6FF;font-size:14px;'>SIKELAS Kelompok 5</div></div>", unsafe_allow_html=True)
     time.sleep(2); st.session_state.show_welcome=False; st.rerun()
 
-# CSS MINIMAL - GAK ADA LAGI color:white buat SEMUA + height 120px buat SEMUA!
 st.markdown("""
 <style>
 [data-testid="stHeader"]{display:none !important;}
@@ -46,7 +45,6 @@ saldo=150000+sum([x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x in 
 udah_absen=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari for x in st.session_state.absensi)
 menu=st.session_state.page
 
-# LOGO AJA - GAK ADA BACKGROUND PUTIH! EMOJI DOANG! TULISAN KECIL NORMAL!
 st.markdown("""
 <div style="display:flex;align-items:center;gap:10px;padding-left:2px;">
   <div style="font-size:44px;line-height:1;">🎓</div>
@@ -60,24 +58,23 @@ st.markdown(f"<div style='background:#1E90FF;padding:12px;border-radius:14px;col
 st.write("")
 
 if menu=="beranda":
-    # KOTAK 2x2 - PAKE HTML BUAT WARNA JELAS, TOMBOLNYA DI BAWAHNYA KECIL NORMAL (BIAR GAK GEDE + GAK PUTIH)
-    st.markdown("""
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-    <div style="background:#E53935;padding:16px;border-radius:16px;text-align:center;color:white;"><div style="font-size:36px;">📋</div><b style="font-size:16px;">ABSEN</b><br><span style="font-size:12px;">Presensi</span></div>
-    <div style="background:#FFB300;padding:16px;border-radius:16px;text-align:center;color:#222;"><div style="font-size:36px;">💰</div><b style="font-size:16px;">BAYAR KAS</b><br><span style="font-size:12px;">Iuran Kelas</span></div>
-    <div style="background:#7C4DFF;padding:16px;border-radius:16px;text-align:center;color:white;"><div style="font-size:36px;">📅</div><b style="font-size:16px;">JADWAL</b><br><span style="font-size:12px;">Pelajaran</span></div>
-    <div style="background:#34495E;padding:16px;border-radius:16px;text-align:center;color:white;"><div style="font-size:36px;">🏠</div><b style="font-size:16px;">BERANDA</b><br><span style="font-size:12px;">Utama</span></div>
-    </div>
-    """, unsafe_allow_html=True)
-    st.write("")
+    # LOGONYA AJA! GAK USAH PAKE WARNA! YANG PENTING BISA DI KLIK!
+    # Logo gede jadi tombol langsung!
     c1,c2=st.columns(2)
-    if c1.button("Klik ABSEN",use_container_width=True,key="a1"): st.session_state.page="absensi"; st.rerun()
-    if c2.button("Klik BAYAR KAS",use_container_width=True,key="a2"): st.session_state.page="kas"; st.rerun()
+    with c1:
+        if st.button("📋\n\nABSEN",use_container_width=True,key="a1"): st.session_state.page="absensi"; st.rerun()
+        st.caption("Presensi")
+    with c2:
+        if st.button("💰\n\nBAYAR KAS",use_container_width=True,key="a2"): st.session_state.page="kas"; st.rerun()
+        st.caption("Iuran Kelas")
     c3,c4=st.columns(2)
-    if c3.button("Klik JADWAL",use_container_width=True,key="a3"): st.session_state.page="jadwal"; st.rerun()
-    if c4.button("Klik BERANDA",use_container_width=True,key="a4"): st.session_state.page="beranda"; st.rerun()
+    with c3:
+        if st.button("📅\n\nJADWAL",use_container_width=True,key="a3"): st.session_state.page="jadwal"; st.rerun()
+        st.caption("Pelajaran")
+    with c4:
+        if st.button("🏠\n\nBERANDA",use_container_width=True,key="a4"): st.session_state.page="beranda"; st.rerun()
+        st.caption("Utama")
     st.write("")
-    # AKTIVITAS - TULISAN KECIL NORMAL, GAK GEDE!
     st.markdown("<div style='font-size:20px;font-weight:bold;margin-bottom:8px;'>Aktivitas Kelas</div>", unsafe_allow_html=True)
     col1,col2=st.columns(2); col1.metric("💰 Saldo Kas",f"Rp {saldo:,}"); col2.metric("✅ Absen Hari Ini",f"{len([x for x in st.session_state.absensi if x['tanggal']==hari])} / {len(NAMA)}")
     st.markdown("<div style='font-size:18px;font-weight:bold;margin:12px 0 6px;'>📢 Pengumuman</div>", unsafe_allow_html=True)
