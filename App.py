@@ -40,49 +40,50 @@ hari = datetime.now().strftime("%d-%m-%Y")
 saldo = 150000 + sum([x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x in st.session_state.kas])
 udah_absen = any(x["nama"]==st.session_state.nama and x["tanggal"]==hari for x in st.session_state.absensi)
 
+# LOGO ATAS KIRI
 st.markdown("""
 <div style="display:flex;align-items:center;gap:10px;">
-  <div style="font-size:42px;">🎓</div>
+  <div style="font-size:44px;">🎓</div>
   <div><div style="font-size:32px;font-weight:800;line-height:1;">SIKELAS</div><div style="color:grey;font-size:14px;">Sistem Informasi Kelas</div></div>
 </div>
 """, unsafe_allow_html=True)
 st.write("")
 st.markdown(f"""
 <div style="background:#2A2A2A;padding:14px 16px;border-radius:16px;border:1px solid #444;display:flex;justify-content:space-between;align-items:center;">
-  <b style="font-size:16px;">Halo, {st.session_state.nama} 👋</b><span style="font-size:30px;">👤</span>
+  <b>Halo, {st.session_state.nama} 👋</b><span style="font-size:30px;">👤</span>
 </div>
 """, unsafe_allow_html=True)
 st.write("")
 st.markdown(f"<div style='background:linear-gradient(135deg,#1E90FF,#00C6FF);padding:14px;border-radius:16px;color:white;font-size:13px;'>📅 {hari} | {KAMPUS_ALAMAT}</div>", unsafe_allow_html=True)
 st.write("")
 
-# KOTAK 2x2 PAKE BUTTON BIAR GAK LOGOUT
-# Warna diatur per tombol pake container terpisah, bukan link!
-with st.container():
-    st.markdown("<style>div[data-testid='stVerticalBlock'] > div:nth-child(1) button{background:#E53935 !important;color:white !important;}</style>", unsafe_allow_html=True)
-    c1, c2 = st.columns(2)
-    with c1:
-        if st.button("📋\nABSEN\nPresensi", use_container_width=True, key="k_absen"):
-            st.session_state.page="absensi"; st.rerun()
-    with c2:
-        if st.button("💰\nBAYAR KAS\nIuran Kelas", use_container_width=True, key="k_kas"):
-            st.session_state.page="kas"; st.rerun()
-with st.container():
-    c3, c4 = st.columns(2)
-    with c3:
-        if st.button("📅\nJADWAL\nPelajaran", use_container_width=True, key="k_jadwal"):
-            st.session_state.page="jadwal"; st.rerun()
-    with c4:
-        if st.button("🏠\nBERANDA\nUtama", use_container_width=True, key="k_beranda"):
-            st.session_state.page="beranda"; st.rerun()
+# LOGO TENGAH - SEDENG, SEMI KECIL, BISA DI KLIK!
+# Kalo di klik, balik ke Beranda
+_, mid, _ = st.columns([1, 1, 1])
+with mid:
+    if st.button("🎓", key="logo_tengah", use_container_width=True):
+        st.session_state.page="beranda"; st.rerun()
+    st.markdown("<div style='text-align:center;margin-top:-10px;font-size:13px;font-weight:bold;'>SIKELAS</div><div style='text-align:center;font-size:11px;color:grey;'>Klik untuk Beranda</div>", unsafe_allow_html=True)
+st.write("")
+
+# TOMBOL TENGAH BIASA
+c1, c2 = st.columns(2)
+if c1.button("✅ ABSEN", use_container_width=True, type="primary"):
+    st.session_state.page="absensi"; st.rerun()
+if c2.button("💰 BAYAR KAS", use_container_width=True):
+    st.session_state.page="kas"; st.rerun()
+c3, c4 = st.columns(2)
+if c3.button("📅 JADWAL", use_container_width=True):
+    st.session_state.page="jadwal"; st.rerun()
+if c4.button("🏠 BERANDA", use_container_width=True):
+    st.session_state.page="beranda"; st.rerun()
 
 st.divider()
-st.markdown("### Aktivitas Kelas")
 menu = st.session_state.page
 if menu=="beranda":
-    c1,c2=st.columns(2)
-    c1.metric("💰 Saldo Kas", f"Rp {saldo:,}")
-    c2.metric("✅ Absen Hari Ini", f"{len([x for x in st.session_state.absensi if x['tanggal']==hari])} / {len(NAMA)}")
+    col1,col2=st.columns(2)
+    col1.metric("💰 Saldo Kas", f"Rp {saldo:,}")
+    col2.metric("✅ Absen Hari Ini", f"{len([x for x in st.session_state.absensi if x['tanggal']==hari])} / {len(NAMA)}")
     st.subheader("📢 Pengumuman")
     for p in st.session_state.pengumuman: st.warning(p)
     st.subheader("⚡ Absen Terakhir")
@@ -139,6 +140,7 @@ elif menu=="sandi":
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.login=False; st.session_state.page="beranda"; st.rerun()
 
+# BAWAH
 st.divider()
 b1,b2,b3,b4,b5=st.columns(5)
 if b1.button("🏠"): st.session_state.page="beranda"; st.rerun()
