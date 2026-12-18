@@ -3,7 +3,7 @@ import pandas as pd
 import math
 import time
 from datetime import datetime
-import streamlit.components.v1 as components
+from streamlit_geolocation import streamlit_geolocation
 
 KODE_ABSEN_HARI_INI = "KELAS5"
 
@@ -124,38 +124,20 @@ if menu == "beranda":
 elif menu == "absensi":
     st.title("✅ Absen Di Sini")
     kode_input = st.text_input("Kode Absen", placeholder="Masukan Kode Absen")
-    lat_q = st.query_params.get("lat", "")
-    lon_q = st.query_params.get("lon", "")
-    kode_q = st.query_params.get("kode", "")
-
+    # GPS OTOMATIS, GAK ADA TULISAN LOKASI
+    loc = streamlit_geolocation()
     if udah_absen:
         st.success("Kamu udah absen hari ini ✅")
     else:
-        # TOMBOL ABSEN = TOMBOL GPS, GAK ADA TULISAN LOKASI SAMA SEKALI
-        components.html(f"""
-        <button onclick="absen()" style="width:100%;padding:16px;background:#FF4B4B;color:white;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;">ABSEN DI SINI</button>
-        <script>
-        function absen(){{
-          navigator.geolocation.getCurrentPosition(function(p){{
-            let url = new URL(window.parent.location.href);
-            url.searchParams.set('lat', p.coords.latitude);
-            url.searchParams.set('lon', p.coords.longitude);
-            url.searchParams.set('kode', document.getElementById('kode_input') ? document.getElementById('kode_input').value : '');
-            window.parent.location.href = url.toString();
-          }}, function(e){{
-            alert('Izinkan akses dulu ya, terus pencet lagi!');
-          }}, {{enableHighAccuracy:true, timeout:15000}});
-        }}
-        </script>
-        """, height=70)
-
-        # Kalo udah ada lat/lon + kode dari tombol di atas, langsung proses diam-diam
-        if lat_q and lon_q and kode_q:
-            if kode_q.strip().upper() != KODE_ABSEN_HARI_INI:
+        if st.button("ABSEN DI SINI", use_container_width=True, type="primary"):
+            if kode_input.strip().upper() != KODE_ABSEN_HARI_INI:
                 st.error("❌ Kode Salah! Tanya ke Ketua Kelas!")
+            elif not loc or not loc.get("latitude"):
+                st.error("Coba pencet lagi, izinkan dulu ya!")
             else:
                 try:
-                    lat = float(lat_q); lon = float(lon_q)
+                    lat = float(loc["latitude"])
+                    lon = float(loc["longitude"])
                     j = jarak_km(lat, lon, KAMPUS_LAT, KAMPUS_LON)
                     if j <= 1.0:
                         jam_now = datetime.now().strftime("%H:%M")
@@ -168,7 +150,6 @@ elif menu == "absensi":
                         """, unsafe_allow_html=True)
                         st.balloons()
                         time.sleep(1)
-                        st.query_params.clear()
                         st.rerun()
                     else:
                         st.markdown(f"""
@@ -179,7 +160,6 @@ elif menu == "absensi":
                         """, unsafe_allow_html=True)
                 except:
                     st.error("Coba lagi!")
-
     st.divider()
     st.write("**Udah Absen:**")
     for a in st.session_state.absensi:
