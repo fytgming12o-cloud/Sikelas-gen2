@@ -312,23 +312,48 @@ if page == "beranda":
     with c2:
         render_menu_card("tile-gold", "💰", "BAYAR KAS", "Iuran Kelas", "kas", "m_kas")
         render_menu_card("tile-teal", "📚", "SIMPAN MATKUL", "Catatan & File", "matkul", "m_matkul")
+    # --- TOMBOL PROFIL & LOGOUT - PENGGANTI BOTTOM NAV ---
+    st.markdown("")
+    if st.button("👤 Profil & Ganti Sandi", use_container_width=True):
+        st.session_state.page = "sandi"
+        st.rerun()
+    if st.button("🚪 Logout", use_container_width=True):
+        st.session_state.login = False
+        st.session_state.nama = ""
+        st.session_state.page = "beranda"
+        st.rerun()
     st.markdown("### Aktivitas Kelas")
-    m1, m2 = st.columns(2)
-    m1.metric("💰 Saldo Kas", format_rp(saldo))
-    m2.metric("✅ Hadir Hari Ini", f"{hadir_count} / {len(NAMA)}")
+    # --- CARD CANTIK, GAK KE POTONG LAGI ---
+    persen_hadir = round(hadir_count/len(NAMA)*100) if len(NAMA) else 0
+    st.markdown(f"""
+    <div style="display:flex;gap:10px;margin-bottom:12px;">
+      <div style="flex:1;background:#1e2a38;border-radius:16px;padding:14px;">
+        <div style="font-size:12px;color:#9aa4b2;">💰 Saldo Kas</div>
+        <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">{format_rp(saldo)}</div>
+        <div style="font-size:11px;color:#10b981;margin-top:2px;">● Terverifikasi</div>
+      </div>
+      <div style="flex:1;background:#1e2a38;border-radius:16px;padding:14px;">
+        <div style="font-size:12px;color:#9aa4b2;">✅ Hadir Hari Ini</div>
+        <div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">{hadir_count} / {len(NAMA)}</div>
+        <div style="font-size:11px;color:#f59e0b;margin-top:2px;">{persen_hadir}% hadir</div>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
     if role == "bendahara" and kas_pending:
         st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
     st.markdown("#### 📢 Pengumuman")
     for idx, p in enumerate(st.session_state.pengumuman):
-        col_p, col_del = st.columns([6, 1])
-        with col_p:
-            st.info(p)
-        with col_del:
-            if role == "ketua" and st.button("🗑️", key=f"del_p_{idx}"):
+        st.markdown(f"""
+        <div style="background:#1e3a5f;border-left:4px solid #3b82f6;border-radius:12px;padding:12px 14px;margin-bottom:8px;color:#fff;font-size:14px;line-height:1.4;">
+          📢 {p}
+        </div>
+        """, unsafe_allow_html=True)
+        if role == "ketua":
+            if st.button(f"🗑️ Hapus Pengumuman", key=f"del_p_{idx}"):
                 st.session_state.pengumuman.pop(idx)
                 st.rerun()
     if role == "ketua":
-        with st.expander("👑 Panel Ketua Kelas (Kode Absen & Pengumuman)"):
+        with st.expander("👑 Panel Ketua Kelas"):
             kode_baru = st.text_input("Kode Absen Hari Ini", value=st.session_state.kode_absen)
             if st.button("Simpan Kode Absen", use_container_width=True):
                 st.session_state.kode_absen = kode_baru.strip().upper() or "KELAS5"
