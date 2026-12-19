@@ -143,7 +143,7 @@ def init_state() -> None:
                 "dosen": "Niko Sasvito, M.Kom.",
                 "ruang": "RUANG 4",
                 "catatan": "Latihan IDLE & enumerate",
-                "link": "",
+                "files": [],
             }
         ],
         "pengumuman": ["Selamat datang di SIKELAS Kelompok 5!"],
@@ -153,7 +153,6 @@ def init_state() -> None:
     for k, v in defaults.items():
         if k not in st.session_state:
             st.session_state[k] = v
-    # Sinkronkan role ketua & bendahara agar selalu terdeteksi konsisten
     st.session_state.ROLES["FITRA RAMDAN"] = "ketua"
     st.session_state.ROLES["SITI ZAHROTUNNAJIAH"] = "bendahara"
 
@@ -165,7 +164,7 @@ def inject_css() -> None:
         [data-testid="stHeader"] { display: none !important; }
         .block-container {
             max-width: 480px !important;
-            padding: 14px 16px 96px 16px !important;
+            padding: 14px 16px 88px 16px !important;
         }
         [data-testid="stHorizontalBlock"] {
             flex-wrap: nowrap !important;
@@ -213,23 +212,38 @@ def inject_css() -> None:
         .tile-gold { background: linear-gradient(135deg, #c7922e, #8a5a19); }
         .tile-purple { background: linear-gradient(135deg, #6e66d6, #43388f); }
         .tile-teal { background: linear-gradient(135deg, #1d7874, #145352); }
-        .bottom-nav-wrap {
+
+        /* Fixed Bottom Navigation Bar */
+        div[data-testid="stVerticalBlock"]:has(.sikelas-nav-anchor) {
             position: fixed;
             left: 50%;
             transform: translateX(-50%);
             bottom: 0;
             width: 100%;
             max-width: 480px;
-            background: #11151c;
-            border-top: 1px solid #2a313d;
-            padding: 6px 8px 10px 8px;
-            z-index: 999;
+            background: #11161f;
+            border-top: 1px solid #263041;
+            padding: 8px 6px 10px 6px;
+            z-index: 9999;
+            gap: 0 !important;
         }
-        .bottom-nav-wrap button {
-            height: 42px !important;
-            font-size: 18px !important;
-            border-radius: 12px !important;
-            padding: 0 !important;
+        div[data-testid="stVerticalBlock"]:has(.sikelas-nav-anchor) button {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            color: #94a3b8 !important;
+            padding: 4px 2px !important;
+            min-height: 0 !important;
+            height: auto !important;
+            line-height: 1.25 !important;
+            font-size: 11px !important;
+            font-weight: 500 !important;
+            white-space: pre-line !important;
+        }
+        div[data-testid="stVerticalBlock"]:has(.sikelas-nav-anchor) button:hover {
+            color: #f8fafc !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+            border-radius: 10px !important;
         }
         </style>
         """,
@@ -371,7 +385,7 @@ if page == "beranda":
         render_menu_card("tile-purple", "📅", "JADWAL", "Kuliah & Matkul", "jadwal", "m_jadwal")
     with c2:
         render_menu_card("tile-gold", "💰", "BAYAR KAS", "Iuran Kelas", "kas", "m_kas")
-        render_menu_card("tile-teal", "📚", "SIMPAN MATKUL", "Catatan & Link", "matkul", "m_matkul")
+        render_menu_card("tile-teal", "📚", "SIMPAN MATKUL", "Catatan & File", "matkul", "m_matkul")
 
     st.markdown("### Aktivitas Kelas")
     m1, m2 = st.columns(2)
@@ -570,7 +584,6 @@ elif page == "kas":
         st.divider()
         st.markdown("#### 💼 Panel Bendahara")
 
-        # 1. Verifikasi pembayaran kas
         if kas_pending:
             st.markdown("**Verifikasi Pembayaran Kas**")
             for idx, row in enumerate(st.session_state.kas):
@@ -584,7 +597,6 @@ elif page == "kas":
                         st.session_state.kas[idx]["status"] = "Ditolak"
                         st.rerun()
 
-        # 2. Catat Kas Masuk
         with st.expander("➕ Catat Kas Masuk"):
             with st.form("kas_masuk_form"):
                 target_nama = st.selectbox("Anggota / Sumber", NAMA + ["KAS UMUM"])
@@ -607,7 +619,6 @@ elif page == "kas":
                 st.success("Kas masuk tersimpan.")
                 st.rerun()
 
-        # 3. Catat Pengeluaran
         with st.expander("➖ Catat Pengeluaran"):
             with st.form("kas_keluar_form"):
                 jumlah_k = st.number_input("Nominal Pengeluaran (Rp)", min_value=500, step=500, value=10000)
@@ -628,7 +639,6 @@ elif page == "kas":
                 st.success("Pengeluaran tersimpan.")
                 st.rerun()
 
-    # 4. Rekapan Kas per Minggu
     st.divider()
     st.markdown("#### 📊 Rekapan Kas per Minggu")
     if kas_verif:
@@ -684,13 +694,13 @@ elif page == "jadwal":
     st.markdown("**SABTU — Offline di Kampus**")
     st.dataframe(pd.DataFrame(JADWAL_SABTU), use_container_width=True, hide_index=True)
 
-# --- SIMPAN MATKUL ---
+# --- SIMPAN MATKUL & FILE MATERI ---
 elif page == "matkul":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"
         st.rerun()
 
-    st.markdown("### 📚 Simpan Matkul")
+    st.markdown("### 📚 Simpan Matkul & File Materi")
     all_template = JADWAL_KAMIS + JADWAL_SABTU
     opsi_matkul = [f"{x['Hari']} | {x['Matkul']} ({x['Dosen']})" for x in all_template] + ["Custom / Lainnya"]
 
@@ -712,14 +722,33 @@ elif page == "matkul":
                 base["Dosen"],
                 base["Ruang"],
             )
+
         catatan_m = st.text_area("Catatan / Tugas / RPS", placeholder="Ringkasan materi, deadline tugas...")
-        link_m = st.text_input("Link Materi / Drive / Zoom (opsional)", placeholder="https://...")
+        files_m = st.file_uploader(
+            "Upload File Materi (PDF, Word, PPT, Gambar, ZIP)",
+            type=["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt", "csv", "jpg", "jpeg", "png", "webp", "zip"],
+            accept_multiple_files=True,
+        )
         simpan_m = st.form_submit_button("Simpan Matkul", use_container_width=True, type="primary")
 
     if simpan_m:
         if not nama_m.strip():
             st.error("Nama matkul wajib diisi.")
         else:
+            lampiran = []
+            for f in files_m or []:
+                raw = f.getvalue()
+                if len(raw) > 10 * 1024 * 1024:
+                    st.warning(f"File '{f.name}' dilewati (maks 10 MB).")
+                    continue
+                lampiran.append(
+                    {
+                        "name": f.name,
+                        "mime": f.type or "application/octet-stream",
+                        "data": raw,
+                    }
+                )
+
             st.session_state.matkul_tersimpan.append(
                 {
                     "pemilik": st.session_state.nama,
@@ -729,10 +758,10 @@ elif page == "matkul":
                     "dosen": dosen_m.strip() or "-",
                     "ruang": ruang_m.strip() or "-",
                     "catatan": catatan_m.strip(),
-                    "link": link_m.strip(),
+                    "files": lampiran,
                 }
             )
-            st.success("Matkul tersimpan.")
+            st.success("Matkul & file materi tersimpan.")
             st.rerun()
 
     st.divider()
@@ -747,21 +776,20 @@ elif page == "matkul":
             with st.container(border=True):
                 st.markdown(f"**{item['matkul']}** · `{item['hari']} {item['jam']}`")
                 st.caption(f"Dosen: {item['dosen']} | Ruang: {item['ruang']} | Oleh: {item['pemilik']}")
-                if item["catatan"]:
+                if item.get("catatan"):
                     st.write(item["catatan"])
-                if item["link"]:
-                    st.markdown(f"[Buka Link Materi]({item['link']})")
+                for f_idx, f_item in enumerate(item.get("files", [])):
+                    st.download_button(
+                        label=f"📎 Unduh {f_item['name']}",
+                        data=f_item["data"],
+                        file_name=f_item["name"],
+                        mime=f_item["mime"],
+                        key=f"dl_mk_{i}_{f_idx}",
+                        use_container_width=True,
+                    )
                 if st.button("Hapus", key=f"del_mk_{i}"):
                     st.session_state.matkul_tersimpan.pop(i)
                     st.rerun()
-
-        df_mk = pd.DataFrame([x for _, x in milik_saya])
-        st.download_button(
-            "⬇️ Unduh CSV Matkul",
-            df_mk.to_csv(index=False).encode("utf-8"),
-            "matkul_tersimpan.csv",
-            "text/csv",
-        )
     else:
         st.caption("Belum ada matkul tersimpan.")
 
@@ -800,19 +828,18 @@ elif page == "sandi":
         st.rerun()
 
 # --- BOTTOM NAV ---
-st.markdown('<div class="bottom-nav-wrap">', unsafe_allow_html=True)
-b1, b2, b3, b4, b5 = st.columns(5)
-nav_items = [
-    (b1, "🏠", "Beranda", "beranda", "nav_beranda"),
-    (b2, "📋", "Absen", "absensi", "nav_absen"),
-    (b3, "💰", "Kas", "kas", "nav_kas"),
-    (b4, "📚", "Matkul", "matkul", "nav_matkul"),
-    (b5, "👤", "Profil", "sandi", "nav_profil"),
-]
-for col, icon, label, target, key in nav_items:
-    with col:
-        if st.button(icon, key=key, use_container_width=True):
-            st.session_state.page = target
-            st.rerun()
-        st.markdown(f"<div style='text-align:center;font-size:10px;color:#cbd5e1;'>{label}</div>", unsafe_allow_html=True)
-st.markdown("</div>", unsafe_allow_html=True)
+with st.container():
+    st.markdown('<span class="sikelas-nav-anchor"></span>', unsafe_allow_html=True)
+    b1, b2, b3, b4, b5 = st.columns(5)
+    nav_items = [
+        (b1, "🏠\nBeranda", "beranda", "nav_beranda"),
+        (b2, "📋\nAbsen", "absensi", "nav_absen"),
+        (b3, "💰\nKas", "kas", "nav_kas"),
+        (b4, "📅\nJadwal", "jadwal", "nav_jadwal"),
+        (b5, "👤\nProfil", "sandi", "nav_profil"),
+    ]
+    for col, label, target, key in nav_items:
+        with col:
+            if st.button(label, key=key, use_container_width=True):
+                st.session_state.page = target
+                st.rerun()
