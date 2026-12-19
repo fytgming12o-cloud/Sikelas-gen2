@@ -2,7 +2,7 @@ import base64
 import hashlib
 import math
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import pandas as pd
 import streamlit as st
@@ -62,11 +62,6 @@ PASSWORD_AWAL_DEFAULT = {
     "SITI ZAHROTUNNAJIAH": "kas555",
 }
 
-BULAN_ID = [
-    "", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-    "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
-]
-
 JADWAL_KAMIS = [
     {"Hari": "KAMIS", "Jam": "16.00 - 17.00", "Matkul": "Agama", "Dosen": "Dr. Arsyad", "Ruang": "Gabungan / Zoom"},
     {"Hari": "KAMIS", "Jam": "17.00 - 18.10", "Matkul": "Pancasila", "Dosen": "Chikal Akmal Fauzi, S.Sos.", "Ruang": "Gabungan / Zoom"},
@@ -83,43 +78,29 @@ JADWAL_SABTU = [
 
 st.set_page_config(page_title="SIKELAS", page_icon="🎓", layout="centered")
 
-
 def hash_password(plain: str, nama: str) -> str:
     salted = f"sikelas_v1::{nama.strip().upper()}::{plain}"
     return hashlib.sha256(salted.encode("utf-8")).hexdigest()
 
-
 def format_rp(nominal: int) -> str:
     return f"Rp {nominal:,}".replace(",", ".")
 
-
-def minggu_label(tanggal_str: str) -> str:
+def minggu_key(tanggal_str: str) -> str:
     dt = datetime.strptime(tanggal_str, "%d-%m-%Y")
-    senin = dt - timedelta(days=dt.weekday())
-    minggu = senin + timedelta(days=6)
-    if senin.month == minggu.month:
-        return f"{senin.day}–{minggu.day} {BULAN_ID[minggu.month]} {minggu.year}"
-    return f"{senin.day} {BULAN_ID[senin.month]}–{minggu.day} {BULAN_ID[minggu.month]} {minggu.year}"
-
+    iso_year, iso_week, _ = dt.isocalendar()
+    return f"{iso_year}-W{iso_week:02d}"
 
 def deteksi_role(nama: str) -> dict:
     role = st.session_state.ROLES.get(nama.strip().upper(), "siswa")
     meta = ROLE_META.get(role, ROLE_META["siswa"])
     return {"role": role, **meta}
 
-
 def jarak_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     r = 6371.0
     dlat = math.radians(lat2 - lat1)
     dlon = math.radians(lon2 - lon1)
-    a = (
-        math.sin(dlat / 2) ** 2
-        + math.cos(math.radians(lat1))
-        * math.cos(math.radians(lat2))
-        * math.sin(dlon / 2) ** 2
-    )
+    a = math.sin(dlat / 2) ** 2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2) ** 2
     return r * 2 * math.asin(math.sqrt(a))
-
 
 def encode_foto(uploaded_file) -> dict | None:
     if uploaded_file is None:
@@ -127,33 +108,18 @@ def encode_foto(uploaded_file) -> dict | None:
     raw = uploaded_file.getvalue()
     mime = uploaded_file.type or "image/jpeg"
     b64 = base64.b64encode(raw).decode("utf-8")
-    return {"name": uploaded_file.name, "mime": mime, "data_url": f"data:{mime};base64,{b64}"}
-
+    return {"name": uploaded_file.name if hasattr(uploaded_file, "name") else "foto_kamera.jpg", "mime": mime, "data_url": f"data:{mime};base64,{b64}"}
 
 def init_state() -> None:
     defaults = {
-        "AUTH_HASH": {
-            n: hash_password(PASSWORD_AWAL_DEFAULT.get(n, "12345"), n)
-            for n in NAMA
-        },
+        "AUTH_HASH": {n: hash_password(PASSWORD_AWAL_DEFAULT.get(n, "12345"), n) for n in NAMA},
         "ROLES": dict(ROLE_DEFAULT),
         "kode_absen": "KELAS5",
         "login": False,
         "nama": "",
         "absensi": [],
         "kas": [],
-        "matkul_tersimpan": [
-            {
-                "pemilik": "FITRA RAMDAN",
-                "hari": "SABTU",
-                "jam": "08.00 - 09.00",
-                "matkul": "Dasar-Dasar Pemrograman",
-                "dosen": "Niko Sasvito, M.Kom.",
-                "ruang": "RUANG 4",
-                "catatan": "Latihan IDLE & enumerate",
-                "files": [],
-            }
-        ],
+        "matkul_tersimpan": [{"pemilik": "FITRA RAMDAN","hari": "SABTU","jam": "08.00 - 09.00","matkul": "Dasar-Dasar Pemrograman","dosen": "Niko Sasvito, M.Kom.","ruang": "RUANG 4","catatan": "Latihan IDLE & enumerate","files": []}],
         "pengumuman": ["Selamat datang di SIKELAS Kelompok 5!"],
         "show_welcome": False,
         "page": "beranda",
@@ -164,15 +130,19 @@ def init_state() -> None:
     st.session_state.ROLES["FITRA RAMDAN"] = "ketua"
     st.session_state.ROLES["SITI ZAHROTUNNAJIAH"] = "bendahara"
 
-
 def inject_css() -> None:
     st.markdown(
         """
         <style>
         [data-testid="stHeader"] { display: none !important; }
+        html, body, [data-testid="stAppViewContainer"] {
+            overflow: auto !important;
+            height: auto !important;
+        }
         .block-container {
             max-width: 480px !important;
-            padding: 14px 16px 92px 16px !important;
+            padding: 14px 16px 20px 16px !important;
+            overflow: visible !important;
         }
         [data-testid="stHorizontalBlock"] {
             flex-wrap: nowrap !important;
@@ -220,22 +190,16 @@ def inject_css() -> None:
         .tile-gold { background: linear-gradient(135deg, #c7922e, #8a5a19); }
         .tile-purple { background: linear-gradient(135deg, #6e66d6, #43388f); }
         .tile-teal { background: linear-gradient(135deg, #1d7874, #145352); }
-
-        /* FIX: hanya kunci baris bottom nav agar halaman tetap bisa di-scroll */
-        div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"]:has(.sikelas-nav-anchor) ~ div[data-testid="stHorizontalBlock"] {
-            position: fixed;
-            left: 50%;
-            transform: translateX(-50%);
-            bottom: 0;
-            width: 100%;
-            max-width: 480px;
-            background: #11161f;
-            border-top: 1px solid #263041;
-            padding: 8px 6px 10px 6px;
-            z-index: 9999;
-            margin: 0 !important;
+        .sikelas-bottom-nav {
+            position: sticky !important;
+            bottom: 0 !important;
+            background: #11161f !important;
+            border-top: 1px solid #263041 !important;
+            padding: 8px 6px 10px 6px !important;
+            margin: 20px -16px -20px -16px !important;
+            z-index: 100 !important;
         }
-        div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"]:has(.sikelas-nav-anchor) ~ div[data-testid="stHorizontalBlock"] button {
+        .sikelas-bottom-nav button {
             background: transparent !important;
             border: none !important;
             box-shadow: none !important;
@@ -248,7 +212,7 @@ def inject_css() -> None:
             font-weight: 500 !important;
             white-space: pre-line !important;
         }
-        div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"]:has(.sikelas-nav-anchor) ~ div[data-testid="stHorizontalBlock"] button:hover {
+        .sikelas-bottom-nav button:hover {
             color: #f8fafc !important;
             background: rgba(255, 255, 255, 0.06) !important;
             border-radius: 10px !important;
@@ -257,7 +221,6 @@ def inject_css() -> None:
         """,
         unsafe_allow_html=True,
     )
-
 
 def render_header_and_banner(hari: str, role_info: dict) -> None:
     st.markdown(
@@ -288,7 +251,6 @@ def render_header_and_banner(hari: str, role_info: dict) -> None:
         unsafe_allow_html=True,
     )
 
-
 def render_menu_card(css_class: str, icon: str, title: str, subtitle: str, target_page: str, key: str) -> None:
     st.markdown(
         f"""
@@ -304,11 +266,9 @@ def render_menu_card(css_class: str, icon: str, title: str, subtitle: str, targe
         st.session_state.page = target_page
         st.rerun()
 
-
 init_state()
 inject_css()
 
-# --- LOGIN ---
 if not st.session_state.login:
     st.markdown(
         """
@@ -325,7 +285,6 @@ if not st.session_state.login:
         nama = st.text_input("Nama", placeholder="Masukkan Nama")
         sandi = st.text_input("Sandi", placeholder="Masukkan Sandi", type="password")
         submit = st.form_submit_button("MASUK", use_container_width=True, type="primary")
-
     if submit:
         nama_clean = nama.strip().upper()
         expected_hash = st.session_state.AUTH_HASH.get(nama_clean)
@@ -342,7 +301,6 @@ if not st.session_state.login:
 role_info = deteksi_role(st.session_state.nama)
 role = role_info["role"]
 
-# --- WELCOME ---
 if st.session_state.show_welcome:
     st.markdown(
         f"""
@@ -364,28 +322,15 @@ if st.session_state.show_welcome:
 hari = datetime.now().strftime("%d-%m-%Y")
 kas_verif = [x for x in st.session_state.kas if x.get("status", "Terverifikasi") == "Terverifikasi"]
 kas_pending = [x for x in st.session_state.kas if x.get("status") == "Menunggu Verifikasi"]
-
-saldo = SALDO_AWAL + sum(
-    x["jumlah"] if x["jenis"] == "Masuk" else -x["jumlah"] for x in kas_verif
-)
-
+saldo = SALDO_AWAL + sum(x["jumlah"] if x["jenis"] == "Masuk" else -x["jumlah"] for x in kas_verif)
 absen_hari_ini = [x for x in st.session_state.absensi if x["tanggal"] == hari]
 hadir_count = sum(1 for x in absen_hari_ini if x.get("status", "Hadir") == "Hadir")
 udah_catat_absen = any(x["nama"] == st.session_state.nama for x in absen_hari_ini)
-
-udah_bayar_hari_ini = any(
-    x["nama"] == st.session_state.nama
-    and x["tanggal"] == hari
-    and x["jenis"] == "Masuk"
-    and x.get("status") in ("Menunggu Verifikasi", "Terverifikasi")
-    for x in st.session_state.kas
-)
+udah_bayar_hari_ini = any(x["nama"] == st.session_state.nama and x["tanggal"] == hari and x["jenis"] == "Masuk" and x.get("status") in ("Menunggu Verifikasi", "Terverifikasi") for x in st.session_state.kas)
 
 render_header_and_banner(hari, role_info)
-
 page = st.session_state.page
 
-# --- BERANDA ---
 if page == "beranda":
     c1, c2 = st.columns(2)
     with c1:
@@ -394,14 +339,12 @@ if page == "beranda":
     with c2:
         render_menu_card("tile-gold", "💰", "BAYAR KAS", "Iuran Kelas", "kas", "m_kas")
         render_menu_card("tile-teal", "📚", "SIMPAN MATKUL", "Catatan & File", "matkul", "m_matkul")
-
     st.markdown("### Aktivitas Kelas")
     m1, m2 = st.columns(2)
     m1.metric("💰 Saldo Kas", format_rp(saldo))
     m2.metric("✅ Hadir Hari Ini", f"{hadir_count} / {len(NAMA)}")
     if role == "bendahara" and kas_pending:
         st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
-
     st.markdown("#### 📢 Pengumuman")
     for idx, p in enumerate(st.session_state.pengumuman):
         col_p, col_del = st.columns([6, 1])
@@ -411,20 +354,17 @@ if page == "beranda":
             if role == "ketua" and st.button("🗑️", key=f"del_p_{idx}"):
                 st.session_state.pengumuman.pop(idx)
                 st.rerun()
-
     if role == "ketua":
         with st.expander("👑 Panel Ketua Kelas (Kode Absen & Pengumuman)"):
             kode_baru = st.text_input("Kode Absen Hari Ini", value=st.session_state.kode_absen)
             if st.button("Simpan Kode Absen", use_container_width=True):
                 st.session_state.kode_absen = kode_baru.strip().upper() or "KELAS5"
                 st.success(f"Kode absen aktif: {st.session_state.kode_absen}")
-
             p_baru = st.text_input("Tambah Pengumuman Baru", placeholder="Contoh: Tugas Python dikumpul Sabtu")
             if st.button("Posting Pengumuman", use_container_width=True, type="primary"):
                 if p_baru.strip():
                     st.session_state.pengumuman.append(p_baru.strip())
                     st.rerun()
-
     st.markdown("#### ⚡ Absen Terakhir")
     if absen_hari_ini:
         for a in absen_hari_ini[-5:][::-1]:
@@ -432,32 +372,36 @@ if page == "beranda":
     else:
         st.caption("Belum ada catatan absen hari ini.")
 
-# --- ABSENSI (SIMPEL + KLAIM KETUA DI EXPANDER) ---
 elif page == "absensi":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"
         st.rerun()
-
     st.markdown("### ✅ Absen & Bukti Foto Kuliah")
     if role == "ketua":
         st.caption(f"Kode aktif (Ketua): **{st.session_state.kode_absen}**")
-
     kode_input = st.text_input("Kode Absen", placeholder="Masukkan Kode Absen").strip().upper()
-    foto_file = st.file_uploader("Bukti Foto Kuliah (wajib)", type=["jpg", "jpeg", "png", "webp"])
+    # --- KAMERA LANGSUNG - ANTI STOK FOTO ---
+    st.markdown("📸 **Foto Selfie di Kampus (Wajib - Langsung Foto!)**")
+    st.caption("⚠️ Wajib foto langsung dari kamera! Gak bisa upload dari galeri biar gak pake stok foto lama!")
+    foto_file = st.camera_input("Ambil Foto Sekarang", help="Izinkan akses kamera, lalu foto selfie di kampus!")
     if foto_file is not None:
-        st.image(foto_file, caption="Preview Bukti Foto", use_container_width=True)
-
-    loc = streamlit_geolocation()
-
+        st.success("✅ Foto berhasil diambil!")
+    else:
+        st.warning("⚠️ Kamu belum foto! Kamera harus diizinkan dulu ya!")
+    try:
+        loc = streamlit_geolocation()
+    except:
+        loc = None
     if udah_catat_absen:
-        st.success("Kamu sudah absen hari ini ✅")
+        status_saya = next((x.get("status", "Hadir") for x in absen_hari_ini if x["nama"] == st.session_state.nama), "Hadir")
+        st.success(f"Status kehadiranmu hari ini: **{status_saya}** ✅")
     else:
         if st.button("ABSEN DI SINI", use_container_width=True, type="primary"):
             foto_payload = encode_foto(foto_file)
             if kode_input != st.session_state.kode_absen:
                 st.error("❌ Kode salah! Tanya ke Ketua Kelas.")
             elif foto_payload is None:
-                st.warning("Upload bukti foto kuliah dulu ya.")
+                st.warning("📸 Foto dulu pake kamera! Gak bisa absen tanpa foto selfie!")
             elif not loc or loc.get("latitude") is None or loc.get("longitude") is None:
                 st.warning("Lokasi belum terbaca. Izinkan akses GPS lalu klik lagi.")
             else:
@@ -466,121 +410,70 @@ elif page == "absensi":
                 jarak = jarak_km(lat, lon, KAMPUS_LAT, KAMPUS_LON)
                 if jarak <= RADIUS_KAMPUS_KM:
                     jam_now = datetime.now().strftime("%H:%M")
-                    st.session_state.absensi.append(
-                        {
-                            "tanggal": hari,
-                            "minggu": minggu_label(hari),
-                            "nama": st.session_state.nama,
-                            "status": "Hadir",
-                            "jam": jam_now,
-                            "jarak_km": round(jarak, 2),
-                            "keterangan": "GPS + Foto",
-                            "foto": foto_payload,
-                        }
-                    )
+                    st.session_state.absensi.append({"tanggal": hari,"minggu": minggu_key(hari),"nama": st.session_state.nama,"status": "Hadir","jam": jam_now,"jarak_km": round(jarak, 2),"keterangan": "GPS + Foto Kamera Langsung","foto": foto_payload})
                     st.success(f"✅ Absen berhasil ({jam_now}, jarak {jarak:.2f} km).")
                     st.balloons()
                     st.rerun()
                 else:
                     st.error(f"❌ Di luar jangkauan kampus ({jarak:.2f} km > {RADIUS_KAMPUS_KM} km).")
-
     if role == "ketua":
-        with st.expander("👑 Klaim Izin / Alfa Mahasiswa (Ketua)"):
-            with st.form("klaim_izin_alfa_form"):
-                target_mhs = st.selectbox("Pilih Mahasiswa", NAMA)
-                status_klaim = st.selectbox("Status", ["Izin", "Alfa", "Hadir"])
-                ket_klaim = st.text_input("Catatan", placeholder="Sakit / izin / tanpa keterangan")
-                simpan_klaim = st.form_submit_button("Simpan", use_container_width=True, type="primary")
-            if simpan_klaim:
-                jam_now = datetime.now().strftime("%H:%M")
-                existing_idx = next(
-                    (i for i, x in enumerate(st.session_state.absensi) if x["tanggal"] == hari and x["nama"] == target_mhs),
-                    None,
-                )
-                record = {
-                    "tanggal": hari,
-                    "minggu": minggu_label(hari),
-                    "nama": target_mhs,
-                    "status": status_klaim,
-                    "jam": jam_now,
-                    "jarak_km": "-",
-                    "keterangan": ket_klaim.strip() or f"Diklaim Ketua ({status_klaim})",
-                    "foto": existing_idx is not None and st.session_state.absensi[existing_idx].get("foto") or None,
-                }
-                if existing_idx is not None:
-                    st.session_state.absensi[existing_idx] = record
-                else:
-                    st.session_state.absensi.append(record)
-                st.success(f"Status {target_mhs} disimpan: {status_klaim}")
-                st.rerun()
-
+        st.divider()
+        st.markdown("#### 👑 Klaim Izin / Alfa Mahasiswa (Ketua Kelas)")
+        with st.form("klaim_izin_alfa_form"):
+            target_mhs = st.selectbox("Pilih Mahasiswa", NAMA)
+            status_klaim = st.selectbox("Status Klaim", ["Izin", "Alfa", "Hadir"])
+            ket_klaim = st.text_input("Catatan / Alasan", placeholder="Contoh: Sakit / Surat izin / Tanpa keterangan")
+            simpan_klaim = st.form_submit_button("Simpan Status Kehadiran", use_container_width=True, type="primary")
+        if simpan_klaim:
+            jam_now = datetime.now().strftime("%H:%M")
+            existing_idx = next((i for i, x in enumerate(st.session_state.absensi) if x["tanggal"] == hari and x["nama"] == target_mhs), None)
+            record = {"tanggal": hari,"minggu": minggu_key(hari),"nama": target_mhs,"status": status_klaim,"jam": jam_now,"jarak_km": "-","keterangan": ket_klaim.strip() or f"Diklaim Ketua ({status_klaim})","foto": existing_idx is not None and st.session_state.absensi[existing_idx].get("foto") or None}
+            if existing_idx is not None:
+                st.session_state.absensi[existing_idx] = record
+            else:
+                st.session_state.absensi.append(record)
+            st.success(f"Status {target_mhs} diperbarui menjadi **{status_klaim}**.")
+            st.rerun()
     st.divider()
-    st.markdown("**Sudah Absen Hari Ini:**")
-    hadir_nama = {x["nama"] for x in absen_hari_ini}
+    st.markdown("**Rekap Kehadiran Hari Ini:**")
+    status_map = {x["nama"]: x for x in absen_hari_ini}
     if absen_hari_ini:
         for a in absen_hari_ini:
-            st.markdown(f"✅ **{a['nama']}** — {a['jam']} ({a.get('jarak_km', '-')} km)")
+            st_label = a.get("status", "Hadir")
+            icon_st = "✅" if st_label == "Hadir" else ("📝" if st_label == "Izin" else "⚠️")
+            role_mhs = deteksi_role(a["nama"])["badge"]
+            st.markdown(f"{icon_st} **{a['nama']}** `{role_mhs}` — **{st_label}** ({a['jam']}) · {a.get('keterangan', '')}")
             if a.get("foto"):
-                st.markdown(
-                    f'<img src="{a["foto"]["data_url"]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:4px 0 10px 0;">',
-                    unsafe_allow_html=True,
-                )
-        df_export = pd.DataFrame(
-            [{k: v for k, v in x.items() if k != "foto"} for x in absen_hari_ini]
-        )
-        st.download_button(
-            "⬇️ Unduh CSV Absen",
-            df_export.to_csv(index=False).encode("utf-8"),
-            f"absen_{hari}.csv",
-            "text/csv",
-        )
+                st.markdown(f'<img src="{a["foto"]["data_url"]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:4px 0 10px 0;">', unsafe_allow_html=True)
+        df_export = pd.DataFrame([{k: v for k, v in x.items() if k != "foto"} for x in absen_hari_ini])
+        st.download_button("⬇️ Unduh CSV Absen", df_export.to_csv(index=False).encode("utf-8"), f"absen_{hari}.csv", "text/csv")
     else:
-        st.caption("Belum ada yang hadir.")
-
-    st.markdown("**Belum Absen:**")
+        st.caption("Belum ada catatan absen hari ini.")
+    st.markdown("**Belum Tercatat:**")
     for n in NAMA:
-        if n not in hadir_nama:
+        if n not in status_map:
             st.write(f"❌ {n}")
 
-# --- KAS (MAHASISWA & BENDAHARA) ---
 elif page == "kas":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"
         st.rerun()
-
     st.markdown("### 💰 Kas Kelas")
     k1, k2 = st.columns(2)
     k1.metric("Saldo Terverifikasi", format_rp(saldo))
     k2.metric("Menunggu Verifikasi", str(len(kas_pending)))
-
     if udah_bayar_hari_ini:
         st.info("Pembayaran kas hari ini untuk akunmu sudah dikirim/tercatat.")
     else:
         if st.button("💰 Ajukan Bayar Kas Rp 2.000", use_container_width=True, type="primary"):
             status_awal = "Terverifikasi" if role == "bendahara" else "Menunggu Verifikasi"
-            st.session_state.kas.append(
-                {
-                    "tanggal": hari,
-                    "minggu": minggu_label(hari),
-                    "nama": st.session_state.nama,
-                    "jenis": "Masuk",
-                    "jumlah": 2000,
-                    "ket": "Kas Harian",
-                    "status": status_awal,
-                }
-            )
-            st.success(
-                "Kas tercatat & terverifikasi."
-                if status_awal == "Terverifikasi"
-                else "Pembayaran terkirim, menunggu verifikasi Bendahara."
-            )
+            st.session_state.kas.append({"tanggal": hari,"minggu": minggu_key(hari),"nama": st.session_state.nama,"jenis": "Masuk","jumlah": 2000,"ket": "Kas Harian","status": status_awal})
+            st.success("Kas tercatat & terverifikasi." if status_awal == "Terverifikasi" else "Pembayaran terkirim, menunggu verifikasi Bendahara.")
             st.balloons()
             st.rerun()
-
     if role == "bendahara":
         st.divider()
         st.markdown("#### 💼 Panel Bendahara")
-
         if kas_pending:
             st.markdown("**Verifikasi Pembayaran Kas**")
             for idx, row in enumerate(st.session_state.kas):
@@ -593,7 +486,6 @@ elif page == "kas":
                     if c_no.button("❌ Tolak", key=f"tol_{idx}", use_container_width=True):
                         st.session_state.kas[idx]["status"] = "Ditolak"
                         st.rerun()
-
         with st.expander("➕ Catat Kas Masuk"):
             with st.form("kas_masuk_form"):
                 target_nama = st.selectbox("Anggota / Sumber", NAMA + ["KAS UMUM"])
@@ -602,56 +494,29 @@ elif page == "kas":
                 auto_ver = st.checkbox("Langsung Terverifikasi", value=True)
                 simpan_m = st.form_submit_button("Simpan Kas Masuk", use_container_width=True, type="primary")
             if simpan_m:
-                st.session_state.kas.append(
-                    {
-                        "tanggal": hari,
-                        "minggu": minggu_label(hari),
-                        "nama": target_nama,
-                        "jenis": "Masuk",
-                        "jumlah": int(jumlah_m),
-                        "ket": ket_m.strip() or "Kas Masuk",
-                        "status": "Terverifikasi" if auto_ver else "Menunggu Verifikasi",
-                    }
-                )
+                st.session_state.kas.append({"tanggal": hari,"minggu": minggu_key(hari),"nama": target_nama,"jenis": "Masuk","jumlah": int(jumlah_m),"ket": ket_m.strip() or "Kas Masuk","status": "Terverifikasi" if auto_ver else "Menunggu Verifikasi"})
                 st.success("Kas masuk tersimpan.")
                 st.rerun()
-
         with st.expander("➖ Catat Pengeluaran"):
             with st.form("kas_keluar_form"):
                 jumlah_k = st.number_input("Nominal Pengeluaran (Rp)", min_value=500, step=500, value=10000)
                 ket_k = st.text_input("Keperluan Pengeluaran", placeholder="Contoh: Fotokopi modul, spidol, konsumsi")
                 simpan_k = st.form_submit_button("Simpan Pengeluaran", use_container_width=True)
             if simpan_k:
-                st.session_state.kas.append(
-                    {
-                        "tanggal": hari,
-                        "minggu": minggu_label(hari),
-                        "nama": st.session_state.nama,
-                        "jenis": "Keluar",
-                        "jumlah": int(jumlah_k),
-                        "ket": ket_k.strip() or "Pengeluaran Kelas",
-                        "status": "Terverifikasi",
-                    }
-                )
+                st.session_state.kas.append({"tanggal": hari,"minggu": minggu_key(hari),"nama": st.session_state.nama,"jenis": "Keluar","jumlah": int(jumlah_k),"ket": ket_k.strip() or "Pengeluaran Kelas","status": "Terverifikasi"})
                 st.success("Pengeluaran tersimpan.")
                 st.rerun()
-
     st.divider()
     st.markdown("#### 📊 Rekapan Kas per Minggu")
     if kas_verif:
         df_v = pd.DataFrame(kas_verif)
         df_v["masuk"] = df_v.apply(lambda r: r["jumlah"] if r["jenis"] == "Masuk" else 0, axis=1)
         df_v["keluar"] = df_v.apply(lambda r: r["jumlah"] if r["jenis"] == "Keluar" else 0, axis=1)
-        rekap_minggu = (
-            df_v.groupby("minggu", as_index=False)[["masuk", "keluar"]]
-            .sum()
-            .sort_values("minggu", ascending=False)
-        )
+        rekap_minggu = df_v.groupby("minggu", as_index=False)[["masuk", "keluar"]].sum().sort_values("minggu", ascending=False)
         rekap_minggu["bersih"] = rekap_minggu["masuk"] - rekap_minggu["keluar"]
         st.dataframe(rekap_minggu, use_container_width=True, hide_index=True)
     else:
         st.caption("Belum ada kas terverifikasi untuk direkap.")
-
     st.markdown("#### 📜 Riwayat Transaksi")
     if st.session_state.kas:
         for idx, row in enumerate(reversed(st.session_state.kas)):
@@ -660,47 +525,33 @@ elif page == "kas":
             status_txt = row.get("status", "Terverifikasi")
             c_txt, c_act = st.columns([6, 1])
             with c_txt:
-                st.write(
-                    f"**{row['nama']}** ({row['tanggal']} · {row.get('minggu', '-')}) — "
-                    f"{tanda}{format_rp(row['jumlah'])} · {row['ket']} · `{status_txt}`"
-                )
+                st.write(f"**{row['nama']}** ({row['tanggal']} · {row.get('minggu', '-')}) — {tanda}{format_rp(row['jumlah'])} · {row['ket']} · `{status_txt}`")
             with c_act:
                 if role == "bendahara" and st.button("🗑️", key=f"del_kas_{real_idx}"):
                     st.session_state.kas.pop(real_idx)
                     st.rerun()
-
         df_kas = pd.DataFrame(st.session_state.kas)
-        st.download_button(
-            "⬇️ Unduh CSV Kas",
-            df_kas.to_csv(index=False).encode("utf-8"),
-            f"kas_{hari}.csv",
-            "text/csv",
-        )
+        st.download_button("⬇️ Unduh CSV Kas", df_kas.to_csv(index=False).encode("utf-8"), f"kas_{hari}.csv", "text/csv")
     else:
         st.caption("Belum ada transaksi.")
 
-# --- JADWAL ---
 elif page == "jadwal":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"
         st.rerun()
-
     st.markdown("### 📅 Jadwal Kuliah")
     st.markdown("**KAMIS — Online / Zoom**")
     st.dataframe(pd.DataFrame(JADWAL_KAMIS), use_container_width=True, hide_index=True)
     st.markdown("**SABTU — Offline di Kampus**")
     st.dataframe(pd.DataFrame(JADWAL_SABTU), use_container_width=True, hide_index=True)
 
-# --- SIMPAN MATKUL & FILE MATERI ---
 elif page == "matkul":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"
         st.rerun()
-
     st.markdown("### 📚 Simpan Matkul & File Materi")
     all_template = JADWAL_KAMIS + JADWAL_SABTU
     opsi_matkul = [f"{x['Hari']} | {x['Matkul']} ({x['Dosen']})" for x in all_template] + ["Custom / Lainnya"]
-
     with st.form("simpan_matkul_form"):
         pilihan = st.selectbox("Pilih dari Jadwal Kelas", opsi_matkul)
         if pilihan == "Custom / Lainnya":
@@ -712,22 +563,10 @@ elif page == "matkul":
         else:
             idx_p = opsi_matkul.index(pilihan)
             base = all_template[idx_p]
-            hari_m, jam_m, nama_m, dosen_m, ruang_m = (
-                base["Hari"],
-                base["Jam"],
-                base["Matkul"],
-                base["Dosen"],
-                base["Ruang"],
-            )
-
+            hari_m, jam_m, nama_m, dosen_m, ruang_m = base["Hari"], base["Jam"], base["Matkul"], base["Dosen"], base["Ruang"]
         catatan_m = st.text_area("Catatan / Tugas / RPS", placeholder="Ringkasan materi, deadline tugas...")
-        files_m = st.file_uploader(
-            "Upload File Materi (PDF, Word, PPT, Gambar, ZIP)",
-            type=["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt", "csv", "jpg", "jpeg", "png", "webp", "zip"],
-            accept_multiple_files=True,
-        )
+        files_m = st.file_uploader("Upload File Materi (PDF, Word, PPT, Gambar, ZIP)", type=["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt", "csv", "jpg", "jpeg", "png", "webp", "zip"], accept_multiple_files=True)
         simpan_m = st.form_submit_button("Simpan Matkul", use_container_width=True, type="primary")
-
     if simpan_m:
         if not nama_m.strip():
             st.error("Nama matkul wajib diisi.")
@@ -738,36 +577,13 @@ elif page == "matkul":
                 if len(raw) > 10 * 1024 * 1024:
                     st.warning(f"File '{f.name}' dilewati (maks 10 MB).")
                     continue
-                lampiran.append(
-                    {
-                        "name": f.name,
-                        "mime": f.type or "application/octet-stream",
-                        "data": raw,
-                    }
-                )
-
-            st.session_state.matkul_tersimpan.append(
-                {
-                    "pemilik": st.session_state.nama,
-                    "hari": hari_m,
-                    "jam": jam_m.strip() or "-",
-                    "matkul": nama_m.strip(),
-                    "dosen": dosen_m.strip() or "-",
-                    "ruang": ruang_m.strip() or "-",
-                    "catatan": catatan_m.strip(),
-                    "files": lampiran,
-                }
-            )
+                lampiran.append({"name": f.name,"mime": f.type or "application/octet-stream","data": raw})
+            st.session_state.matkul_tersimpan.append({"pemilik": st.session_state.nama,"hari": hari_m,"jam": jam_m.strip() or "-","matkul": nama_m.strip(),"dosen": dosen_m.strip() or "-","ruang": ruang_m.strip() or "-","catatan": catatan_m.strip(),"files": lampiran})
             st.success("Matkul & file materi tersimpan.")
             st.rerun()
-
     st.divider()
     st.markdown("**Daftar Matkul Tersimpan**")
-    milik_saya = [
-        (i, item)
-        for i, item in enumerate(st.session_state.matkul_tersimpan)
-        if item["pemilik"] == st.session_state.nama or role == "ketua"
-    ]
+    milik_saya = [(i, item) for i, item in enumerate(st.session_state.matkul_tersimpan) if item["pemilik"] == st.session_state.nama or role == "ketua"]
     if milik_saya:
         for i, item in milik_saya:
             with st.container(border=True):
@@ -776,36 +592,25 @@ elif page == "matkul":
                 if item.get("catatan"):
                     st.write(item["catatan"])
                 for f_idx, f_item in enumerate(item.get("files", [])):
-                    st.download_button(
-                        label=f"📎 Unduh {f_item['name']}",
-                        data=f_item["data"],
-                        file_name=f_item["name"],
-                        mime=f_item["mime"],
-                        key=f"dl_mk_{i}_{f_idx}",
-                        use_container_width=True,
-                    )
+                    st.download_button(label=f"📎 Unduh {f_item['name']}", data=f_item["data"], file_name=f_item["name"], mime=f_item["mime"], key=f"dl_mk_{i}_{f_idx}", use_container_width=True)
                 if st.button("Hapus", key=f"del_mk_{i}"):
                     st.session_state.matkul_tersimpan.pop(i)
                     st.rerun()
     else:
         st.caption("Belum ada matkul tersimpan.")
 
-# --- PROFIL & GANTI PASSWORD ---
 elif page == "sandi":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"
         st.rerun()
-
     st.markdown("### 👤 Profil & Password")
     st.write(f"Nama: **{st.session_state.nama}**")
     st.write(f"Role: **{role_info['badge']} ({role_info['label']})**")
-
     with st.form("ganti_sandi_form"):
         lama = st.text_input("Sandi Lama", type="password")
         baru = st.text_input("Sandi Baru", type="password")
         baru2 = st.text_input("Ulangi Sandi Baru", type="password")
         simpan = st.form_submit_button("Simpan Password Baru", use_container_width=True, type="primary")
-
     if simpan:
         nama_aktif = st.session_state.nama
         if st.session_state.AUTH_HASH[nama_aktif] != hash_password(lama, nama_aktif):
@@ -817,26 +622,25 @@ elif page == "sandi":
         else:
             st.session_state.AUTH_HASH[nama_aktif] = hash_password(baru, nama_aktif)
             st.success("Password berhasil diganti.")
-
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.login = False
         st.session_state.nama = ""
         st.session_state.page = "beranda"
         st.rerun()
 
-# --- BOTTOM NAV ---
-with st.container():
-    st.markdown('<span class="sikelas-nav-anchor"></span>', unsafe_allow_html=True)
-    b1, b2, b3, b4, b5 = st.columns(5)
-    nav_items = [
-        (b1, "🏠\nBeranda", "beranda", "nav_beranda"),
-        (b2, "📋\nAbsen", "absensi", "nav_absen"),
-        (b3, "💰\nKas", "kas", "nav_kas"),
-        (b4, "📅\nJadwal", "jadwal", "nav_jadwal"),
-        (b5, "👤\nProfil", "sandi", "nav_profil"),
-    ]
-    for col, label, target, key in nav_items:
-        with col:
-            if st.button(label, key=key, use_container_width=True):
-                st.session_state.page = target
-                st.rerun()
+# --- BOTTOM NAV - FIX SCROLL ---
+st.markdown('<div class="sikelas-bottom-nav">', unsafe_allow_html=True)
+b1, b2, b3, b4, b5 = st.columns(5)
+nav_items = [
+    (b1, "🏠\nBeranda", "beranda", "nav_beranda"),
+    (b2, "📋\nAbsen", "absensi", "nav_absen"),
+    (b3, "💰\nKas", "kas", "nav_kas"),
+    (b4, "📅\nJadwal", "jadwal", "nav_jadwal"),
+    (b5, "👤\nProfil", "sandi", "nav_profil"),
+]
+for col, label, target, key in nav_items:
+    with col:
+        if st.button(label, key=key, use_container_width=True):
+            st.session_state.page = target
+            st.rerun()
+st.markdown('</div>', unsafe_allow_html=True)
