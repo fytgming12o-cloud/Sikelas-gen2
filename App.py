@@ -141,7 +141,7 @@ def inject_css() -> None:
         }
         .block-container {
             max-width: 480px !important;
-            padding: 14px 16px 20px 16px !important;
+            padding: 14px 16px 30px 16px !important;
             overflow: visible !important;
         }
         [data-testid="stHorizontalBlock"] {
@@ -190,33 +190,6 @@ def inject_css() -> None:
         .tile-gold { background: linear-gradient(135deg, #c7922e, #8a5a19); }
         .tile-purple { background: linear-gradient(135deg, #6e66d6, #43388f); }
         .tile-teal { background: linear-gradient(135deg, #1d7874, #145352); }
-        .sikelas-bottom-nav {
-            position: sticky !important;
-            bottom: 0 !important;
-            background: #11161f !important;
-            border-top: 1px solid #263041 !important;
-            padding: 8px 6px 10px 6px !important;
-            margin: 20px -16px -20px -16px !important;
-            z-index: 100 !important;
-        }
-        .sikelas-bottom-nav button {
-            background: transparent !important;
-            border: none !important;
-            box-shadow: none !important;
-            color: #94a3b8 !important;
-            padding: 4px 2px !important;
-            min-height: 0 !important;
-            height: auto !important;
-            line-height: 1.25 !important;
-            font-size: 11px !important;
-            font-weight: 500 !important;
-            white-space: pre-line !important;
-        }
-        .sikelas-bottom-nav button:hover {
-            color: #f8fafc !important;
-            background: rgba(255, 255, 255, 0.06) !important;
-            border-radius: 10px !important;
-        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -380,7 +353,6 @@ elif page == "absensi":
     if role == "ketua":
         st.caption(f"Kode aktif (Ketua): **{st.session_state.kode_absen}**")
     kode_input = st.text_input("Kode Absen", placeholder="Masukkan Kode Absen").strip().upper()
-    # --- KAMERA LANGSUNG - ANTI STOK FOTO ---
     st.markdown("📸 **Foto Selfie di Kampus (Wajib - Langsung Foto!)**")
     st.caption("⚠️ Wajib foto langsung dari kamera! Gak bisa upload dari galeri biar gak pake stok foto lama!")
     foto_file = st.camera_input("Ambil Foto Sekarang", help="Izinkan akses kamera, lalu foto selfie di kampus!")
@@ -507,14 +479,14 @@ elif page == "kas":
                 st.success("Pengeluaran tersimpan.")
                 st.rerun()
     st.divider()
-    st.markdown("#### 📊 Rekapan Kas per Minggu")
+    st.markdown("#### 📊 Rekapan Kas per Tanggal")
     if kas_verif:
         df_v = pd.DataFrame(kas_verif)
         df_v["masuk"] = df_v.apply(lambda r: r["jumlah"] if r["jenis"] == "Masuk" else 0, axis=1)
         df_v["keluar"] = df_v.apply(lambda r: r["jumlah"] if r["jenis"] == "Keluar" else 0, axis=1)
-        rekap_minggu = df_v.groupby("minggu", as_index=False)[["masuk", "keluar"]].sum().sort_values("minggu", ascending=False)
-        rekap_minggu["bersih"] = rekap_minggu["masuk"] - rekap_minggu["keluar"]
-        st.dataframe(rekap_minggu, use_container_width=True, hide_index=True)
+        rekap_tanggal = df_v.groupby("tanggal", as_index=False)[["masuk", "keluar"]].sum().sort_values("tanggal", ascending=False)
+        rekap_tanggal["bersih"] = rekap_tanggal["masuk"] - rekap_tanggal["keluar"]
+        st.dataframe(rekap_tanggal, use_container_width=True, hide_index=True)
     else:
         st.caption("Belum ada kas terverifikasi untuk direkap.")
     st.markdown("#### 📜 Riwayat Transaksi")
@@ -525,7 +497,7 @@ elif page == "kas":
             status_txt = row.get("status", "Terverifikasi")
             c_txt, c_act = st.columns([6, 1])
             with c_txt:
-                st.write(f"**{row['nama']}** ({row['tanggal']} · {row.get('minggu', '-')}) — {tanda}{format_rp(row['jumlah'])} · {row['ket']} · `{status_txt}`")
+                st.write(f"**{row['nama']}** ({row['tanggal']}) — {tanda}{format_rp(row['jumlah'])} · {row['ket']} · `{status_txt}`")
             with c_act:
                 if role == "bendahara" and st.button("🗑️", key=f"del_kas_{real_idx}"):
                     st.session_state.kas.pop(real_idx)
@@ -627,20 +599,3 @@ elif page == "sandi":
         st.session_state.nama = ""
         st.session_state.page = "beranda"
         st.rerun()
-
-# --- BOTTOM NAV - FIX SCROLL ---
-st.markdown('<div class="sikelas-bottom-nav">', unsafe_allow_html=True)
-b1, b2, b3, b4, b5 = st.columns(5)
-nav_items = [
-    (b1, "🏠\nBeranda", "beranda", "nav_beranda"),
-    (b2, "📋\nAbsen", "absensi", "nav_absen"),
-    (b3, "💰\nKas", "kas", "nav_kas"),
-    (b4, "📅\nJadwal", "jadwal", "nav_jadwal"),
-    (b5, "👤\nProfil", "sandi", "nav_profil"),
-]
-for col, label, target, key in nav_items:
-    with col:
-        if st.button(label, key=key, use_container_width=True):
-            st.session_state.page = target
-            st.rerun()
-st.markdown('</div>', unsafe_allow_html=True)
