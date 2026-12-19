@@ -2,7 +2,7 @@ import base64
 import hashlib
 import math
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pandas as pd
 import streamlit as st
@@ -62,6 +62,11 @@ PASSWORD_AWAL_DEFAULT = {
     "SITI ZAHROTUNNAJIAH": "kas555",
 }
 
+BULAN_ID = [
+    "", "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+    "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+]
+
 JADWAL_KAMIS = [
     {"Hari": "KAMIS", "Jam": "16.00 - 17.00", "Matkul": "Agama", "Dosen": "Dr. Arsyad", "Ruang": "Gabungan / Zoom"},
     {"Hari": "KAMIS", "Jam": "17.00 - 18.10", "Matkul": "Pancasila", "Dosen": "Chikal Akmal Fauzi, S.Sos.", "Ruang": "Gabungan / Zoom"},
@@ -88,10 +93,13 @@ def format_rp(nominal: int) -> str:
     return f"Rp {nominal:,}".replace(",", ".")
 
 
-def minggu_key(tanggal_str: str) -> str:
+def minggu_label(tanggal_str: str) -> str:
     dt = datetime.strptime(tanggal_str, "%d-%m-%Y")
-    iso_year, iso_week, _ = dt.isocalendar()
-    return f"{iso_year}-W{iso_week:02d}"
+    senin = dt - timedelta(days=dt.weekday())
+    minggu = senin + timedelta(days=6)
+    if senin.month == minggu.month:
+        return f"{senin.day}–{minggu.day} {BULAN_ID[minggu.month]} {minggu.year}"
+    return f"{senin.day} {BULAN_ID[senin.month]}–{minggu.day} {BULAN_ID[minggu.month]} {minggu.year}"
 
 
 def deteksi_role(nama: str) -> dict:
@@ -164,7 +172,7 @@ def inject_css() -> None:
         [data-testid="stHeader"] { display: none !important; }
         .block-container {
             max-width: 480px !important;
-            padding: 14px 16px 88px 16px !important;
+            padding: 14px 16px 92px 16px !important;
         }
         [data-testid="stHorizontalBlock"] {
             flex-wrap: nowrap !important;
@@ -213,8 +221,8 @@ def inject_css() -> None:
         .tile-purple { background: linear-gradient(135deg, #6e66d6, #43388f); }
         .tile-teal { background: linear-gradient(135deg, #1d7874, #145352); }
 
-        /* Fixed Bottom Navigation Bar */
-        div[data-testid="stVerticalBlock"]:has(.sikelas-nav-anchor) {
+        /* FIX: hanya kunci baris bottom nav agar halaman tetap bisa di-scroll */
+        div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"]:has(.sikelas-nav-anchor) ~ div[data-testid="stHorizontalBlock"] {
             position: fixed;
             left: 50%;
             transform: translateX(-50%);
@@ -225,9 +233,9 @@ def inject_css() -> None:
             border-top: 1px solid #263041;
             padding: 8px 6px 10px 6px;
             z-index: 9999;
-            gap: 0 !important;
+            margin: 0 !important;
         }
-        div[data-testid="stVerticalBlock"]:has(.sikelas-nav-anchor) button {
+        div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"]:has(.sikelas-nav-anchor) ~ div[data-testid="stHorizontalBlock"] button {
             background: transparent !important;
             border: none !important;
             box-shadow: none !important;
@@ -240,7 +248,7 @@ def inject_css() -> None:
             font-weight: 500 !important;
             white-space: pre-line !important;
         }
-        div[data-testid="stVerticalBlock"]:has(.sikelas-nav-anchor) button:hover {
+        div[data-testid="stVerticalBlock"] > div[data-testid="stElementContainer"]:has(.sikelas-nav-anchor) ~ div[data-testid="stHorizontalBlock"] button:hover {
             color: #f8fafc !important;
             background: rgba(255, 255, 255, 0.06) !important;
             border-radius: 10px !important;
@@ -424,7 +432,7 @@ if page == "beranda":
     else:
         st.caption("Belum ada catatan absen hari ini.")
 
-# --- ABSENSI + KLAIM IZIN/ALFA KETUA ---
+# --- ABSENSI (SIMPEL + KLAIM KETUA DI EXPANDER) ---
 elif page == "absensi":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"
@@ -442,11 +450,7 @@ elif page == "absensi":
     loc = streamlit_geolocation()
 
     if udah_catat_absen:
-        status_saya = next(
-            (x.get("status", "Hadir") for x in absen_hari_ini if x["nama"] == st.session_state.nama),
-            "Hadir",
-        )
-        st.success(f"Status kehadiranmu hari ini: **{status_saya}** ✅")
+        st.success("Kamu sudah absen hari ini ✅")
     else:
         if st.button("ABSEN DI SINI", use_container_width=True, type="primary"):
             foto_payload = encode_foto(foto_file)
@@ -465,7 +469,7 @@ elif page == "absensi":
                     st.session_state.absensi.append(
                         {
                             "tanggal": hari,
-                            "minggu": minggu_key(hari),
+                            "minggu": minggu_label(hari),
                             "nama": st.session_state.nama,
                             "status": "Hadir",
                             "jam": jam_now,
@@ -481,48 +485,41 @@ elif page == "absensi":
                     st.error(f"❌ Di luar jangkauan kampus ({jarak:.2f} km > {RADIUS_KAMPUS_KM} km).")
 
     if role == "ketua":
-        st.divider()
-        st.markdown("#### 👑 Klaim Izin / Alfa Mahasiswa (Ketua Kelas)")
-        with st.form("klaim_izin_alfa_form"):
-            target_mhs = st.selectbox("Pilih Mahasiswa", NAMA)
-            status_klaim = st.selectbox("Status Klaim", ["Izin", "Alfa", "Hadir"])
-            ket_klaim = st.text_input("Catatan / Alasan", placeholder="Contoh: Sakit / Surat izin / Tanpa keterangan")
-            simpan_klaim = st.form_submit_button("Simpan Status Kehadiran", use_container_width=True, type="primary")
-
-        if simpan_klaim:
-            jam_now = datetime.now().strftime("%H:%M")
-            existing_idx = next(
-                (i for i, x in enumerate(st.session_state.absensi) if x["tanggal"] == hari and x["nama"] == target_mhs),
-                None,
-            )
-            record = {
-                "tanggal": hari,
-                "minggu": minggu_key(hari),
-                "nama": target_mhs,
-                "status": status_klaim,
-                "jam": jam_now,
-                "jarak_km": "-",
-                "keterangan": ket_klaim.strip() or f"Diklaim Ketua ({status_klaim})",
-                "foto": existing_idx is not None and st.session_state.absensi[existing_idx].get("foto") or None,
-            }
-            if existing_idx is not None:
-                st.session_state.absensi[existing_idx] = record
-            else:
-                st.session_state.absensi.append(record)
-            st.success(f"Status {target_mhs} diperbarui menjadi **{status_klaim}**.")
-            st.rerun()
+        with st.expander("👑 Klaim Izin / Alfa Mahasiswa (Ketua)"):
+            with st.form("klaim_izin_alfa_form"):
+                target_mhs = st.selectbox("Pilih Mahasiswa", NAMA)
+                status_klaim = st.selectbox("Status", ["Izin", "Alfa", "Hadir"])
+                ket_klaim = st.text_input("Catatan", placeholder="Sakit / izin / tanpa keterangan")
+                simpan_klaim = st.form_submit_button("Simpan", use_container_width=True, type="primary")
+            if simpan_klaim:
+                jam_now = datetime.now().strftime("%H:%M")
+                existing_idx = next(
+                    (i for i, x in enumerate(st.session_state.absensi) if x["tanggal"] == hari and x["nama"] == target_mhs),
+                    None,
+                )
+                record = {
+                    "tanggal": hari,
+                    "minggu": minggu_label(hari),
+                    "nama": target_mhs,
+                    "status": status_klaim,
+                    "jam": jam_now,
+                    "jarak_km": "-",
+                    "keterangan": ket_klaim.strip() or f"Diklaim Ketua ({status_klaim})",
+                    "foto": existing_idx is not None and st.session_state.absensi[existing_idx].get("foto") or None,
+                }
+                if existing_idx is not None:
+                    st.session_state.absensi[existing_idx] = record
+                else:
+                    st.session_state.absensi.append(record)
+                st.success(f"Status {target_mhs} disimpan: {status_klaim}")
+                st.rerun()
 
     st.divider()
-    st.markdown("**Rekap Kehadiran Hari Ini:**")
-    status_map = {x["nama"]: x for x in absen_hari_ini}
+    st.markdown("**Sudah Absen Hari Ini:**")
+    hadir_nama = {x["nama"] for x in absen_hari_ini}
     if absen_hari_ini:
         for a in absen_hari_ini:
-            st_label = a.get("status", "Hadir")
-            icon_st = "✅" if st_label == "Hadir" else ("📝" if st_label == "Izin" else "⚠️")
-            role_mhs = deteksi_role(a["nama"])["badge"]
-            st.markdown(
-                f"{icon_st} **{a['nama']}** `{role_mhs}` — **{st_label}** ({a['jam']}) · {a.get('keterangan', '')}"
-            )
+            st.markdown(f"✅ **{a['nama']}** — {a['jam']} ({a.get('jarak_km', '-')} km)")
             if a.get("foto"):
                 st.markdown(
                     f'<img src="{a["foto"]["data_url"]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:4px 0 10px 0;">',
@@ -538,11 +535,11 @@ elif page == "absensi":
             "text/csv",
         )
     else:
-        st.caption("Belum ada catatan absen hari ini.")
+        st.caption("Belum ada yang hadir.")
 
-    st.markdown("**Belum Tercatat:**")
+    st.markdown("**Belum Absen:**")
     for n in NAMA:
-        if n not in status_map:
+        if n not in hadir_nama:
             st.write(f"❌ {n}")
 
 # --- KAS (MAHASISWA & BENDAHARA) ---
@@ -564,7 +561,7 @@ elif page == "kas":
             st.session_state.kas.append(
                 {
                     "tanggal": hari,
-                    "minggu": minggu_key(hari),
+                    "minggu": minggu_label(hari),
                     "nama": st.session_state.nama,
                     "jenis": "Masuk",
                     "jumlah": 2000,
@@ -608,7 +605,7 @@ elif page == "kas":
                 st.session_state.kas.append(
                     {
                         "tanggal": hari,
-                        "minggu": minggu_key(hari),
+                        "minggu": minggu_label(hari),
                         "nama": target_nama,
                         "jenis": "Masuk",
                         "jumlah": int(jumlah_m),
@@ -628,7 +625,7 @@ elif page == "kas":
                 st.session_state.kas.append(
                     {
                         "tanggal": hari,
-                        "minggu": minggu_key(hari),
+                        "minggu": minggu_label(hari),
                         "nama": st.session_state.nama,
                         "jenis": "Keluar",
                         "jumlah": int(jumlah_k),
