@@ -126,31 +126,53 @@ def inject_css()->None:
     .sikelas-top-sub{color:#9aa4b2;font-size:11px;}
     .sikelas-halo{font-size:12px;color:#fff;background:#242933;padding:6px 10px;border-radius:999px;white-space:nowrap;}
     .sikelas-info{background:linear-gradient(90deg,#175c7a,#1b8098);color:#fff;font-size:12px;border-radius:12px;padding:10px 12px;margin-top:10px;}
+    /* BOTTOM NAV - PAKE KEY, GAK KETUKER, GAK RELOAD! */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(div[data-key="nav_bawah"]){position:fixed !important;bottom:0 !important;left:0 !important;right:0 !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.2) !important;padding:6px 8px 12px 8px !important;z-index:999999 !important;}
+    div[data-key="nav_bawah"] button{background:transparent !important;border:none !important;color:#fff !important;font-size:22px !important;height:38px !important;}
+    /* TOMBOL ATAS KECIL - BIAR GAK DOBEL GEDE */
+    div[data-key="top6"] button{background:transparent !important;border:none !important;color:transparent !important;height:16px !important;min-height:16px !important;padding:0 !important;}
     </style>""", unsafe_allow_html=True)
 
 def render_header(role_info:dict)->None:
     st.markdown(f"""<div class="sikelas-top"><div><div class="sikelas-top-title">🎓 SIKELAS</div><div class="sikelas-top-sub">Sistem Informasi Kelas</div></div><div class="sikelas-halo">Halo, {st.session_state.nama.split()[0]} {role_info['badge']}</div></div>""", unsafe_allow_html=True)
 
 def render_top_6():
-    # 6 KOTAK KECIL - PAKE HTML LINK, GAK DOBEL TOMBOL PUTIH LAGI!
-    st.markdown("""<div style="display:flex;gap:6px;margin-bottom:8px;">
-    <a href="?page=absensi" style="flex:1;background:#d9534f;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">📋</div><div style="font-size:9px;font-weight:700;">ABSEN</div></a>
-    <a href="?page=kas" style="flex:1;background:#c7922e;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">💰</div><div style="font-size:9px;font-weight:700;">KAS</div></a>
-    <a href="?page=jadwal" style="flex:1;background:#6e66d6;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">📅</div><div style="font-size:9px;font-weight:700;">JADWAL</div></a>
-    <a href="?page=matkul" style="flex:1;background:#1d7874;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">📚</div><div style="font-size:9px;font-weight:700;">MATKUL</div></a>
-    <a href="?page=pengumuman" style="flex:1;background:#1e6bff;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">📢</div><div style="font-size:9px;font-weight:700;">PENGUM.</div></a>
-    <a href="?page=sandi" style="flex:1;background:#6b7280;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">👤</div><div style="font-size:9px;font-weight:700;">SANDI</div></a>
-    </div>""", unsafe_allow_html=True)
+    # SEMUA LINK PAKE BUTTON - GAK PAKE <a href> LAGI! BIAR GAK LOGOUT!
+    with st.container(key="top6"):
+        c1,c2,c3,c4,c5,c6 = st.columns(6)
+        with c1:
+            st.markdown("""<div style="background:#d9534f;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📋</div><div style="font-size:9px;font-weight:700;">ABSEN</div></div>""", unsafe_allow_html=True)
+            if st.button(" ", key="top_absen", use_container_width=True): st.session_state.page="absensi"; st.rerun()
+        with c2:
+            st.markdown("""<div style="background:#c7922e;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">💰</div><div style="font-size:9px;font-weight:700;">KAS</div></div>""", unsafe_allow_html=True)
+            if st.button(" ", key="top_kas", use_container_width=True): st.session_state.page="kas"; st.rerun()
+        with c3:
+            st.markdown("""<div style="background:#6e66d6;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📅</div><div style="font-size:9px;font-weight:700;">JADWAL</div></div>""", unsafe_allow_html=True)
+            if st.button(" ", key="top_jadwal", use_container_width=True): st.session_state.page="jadwal"; st.rerun()
+        with c4:
+            st.markdown("""<div style="background:#1d7874;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📚</div><div style="font-size:9px;font-weight:700;">MATKUL</div></div>""", unsafe_allow_html=True)
+            if st.button(" ", key="top_matkul", use_container_width=True): st.session_state.page="matkul"; st.rerun()
+        with c5:
+            st.markdown("""<div style="background:#1e6bff;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📢</div><div style="font-size:9px;font-weight:700;">PENGUM.</div></div>""", unsafe_allow_html=True)
+            if st.button(" ", key="top_peng", use_container_width=True): st.session_state.page="pengumuman"; st.rerun()
+        with c6:
+            st.markdown("""<div style="background:#6b7280;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">👤</div><div style="font-size:9px;font-weight:700;">SANDI</div></div>""", unsafe_allow_html=True)
+            if st.button(" ", key="top_sandi", use_container_width=True): st.session_state.page="sandi"; st.rerun()
 
 def render_bottom_nav():
-    # BOTTOM NAV HTML MURNI - NEMPEL KAYAK TIKTOK, GAK KETUKER!
-    st.markdown("""<div style="position:fixed;bottom:0;left:0;right:0;background:#151a22;border-top:1px solid rgba(255,255,255,0.2);display:flex;justify-content:space-around;padding:10px 0 14px 0;z-index:999999;">
-    <a href="?page=beranda" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">🏠<div style="font-size:10px;">Home</div></a>
-    <a href="?page=absensi" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">📋<div style="font-size:10px;">Absen</div></a>
-    <a href="?page=kas" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">💰<div style="font-size:10px;">Kas</div></a>
-    <a href="?page=pengumuman" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">📢<div style="font-size:10px;">Info</div></a>
-    <a href="?page=sandi" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">👤<div style="font-size:10px;">Profil</div></a>
-    </div>""", unsafe_allow_html=True)
+    # BOTTOM NAV PAKE BUTTON - GAK PAKE LINK! BIAR GAK LOGOUT!
+    with st.container(key="nav_bawah"):
+        b1,b2,b3,b4,b5 = st.columns(5)
+        with b1:
+            if st.button("🏠", key="nav_home", use_container_width=True): st.session_state.page="beranda"; st.rerun()
+        with b2:
+            if st.button("📋", key="nav_absen", use_container_width=True): st.session_state.page="absensi"; st.rerun()
+        with b3:
+            if st.button("💰", key="nav_kas", use_container_width=True): st.session_state.page="kas"; st.rerun()
+        with b4:
+            if st.button("📢", key="nav_info", use_container_width=True): st.session_state.page="pengumuman"; st.rerun()
+        with b5:
+            if st.button("👤", key="nav_profil", use_container_width=True): st.session_state.page="sandi"; st.rerun()
 
 def tabel_html_absen(data):
     html="<table style='width:100%;border-collapse:collapse;font-size:12px;color:#fff;'><tr style='background:#1e6bff;'><th style='padding:8px;text-align:left;'>Nama</th><th style='padding:8px;'>Status</th><th style='padding:8px;'>Jam</th></tr>"
@@ -173,11 +195,6 @@ def tabel_html_kas(data):
     return html
 
 init_state(); inject_css()
-# BACA KLIK DARI HTML LINK (ATAS + BAWAH)
-qp = st.query_params.get("page", "")
-if qp and qp in ["beranda","absensi","kas","pengumuman","jadwal","matkul","sandi"]:
-    st.session_state.page = qp
-
 if not st.session_state.login:
     st.markdown("""<div style="text-align:center;padding-top:44px;"><div style="font-size:68px;">🎓</div><h1 style="margin:0;font-size:32px;">SIKELAS</h1><p style="color:#00C6FF;font-size:14px;margin:4px 0;">Sistem Informasi Kelas</p><p style="color:#8b949e;font-size:12px;">Kelompok 5 - ITB Vinus Bogor</p></div>""", unsafe_allow_html=True)
     with st.form("login_form"):
@@ -342,7 +359,7 @@ elif page=="sandi":
     if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
         st.session_state.absensi=load_absensi_dari_sheet(); st.session_state.kas=load_kas_dari_sheet(); st.session_state.pengumuman=load_pengumuman(); st.success("Data ditarik ulang!"); st.rerun()
     if st.button("🚪 Logout", use_container_width=True, type="primary"):
-        st.session_state.login=False; st.session_state.nama=""; st.session_state.page="beranda"; st.rerun()
+        st.session_state.login=False; st.session_state.nama=""; st.session_state.page="beranda"; st.session_state.show_welcome=False; st.session_state.ROLES=dict(ROLE_DEFAULT); st.query_params.clear(); st.rerun()
 
-# BOTTOM NAV - NEMPEL KAYAK TIKTOK, DI SEMUA HALAMAN!
+# LINK SEMUANYA - BOTTOM NAV NEMPEL KAYAK TIKTOK!
 render_bottom_nav()
