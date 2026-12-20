@@ -25,61 +25,57 @@ def kirim_ke_sheet(data_dict, sheet_tujuan):
     except:
         pass
 
-@st.cache_data(ttl=10)
-def load_sheet(sheet_name):
+def load_sheet_fresh(sheet_name):
+    # INI KUNCINYA! TANPA CACHE! JADI SELALU BACA SHEET TERBARU!
     try:
-        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={sheet_name}"
+        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={sheet_name}&t={int(time.time())}"
         df = pd.read_csv(url)
         return df
     except:
         return pd.DataFrame()
 
-@st.cache_data(ttl=10)
+def normal_nama(s):
+    return " ".join(str(s).strip().upper().split())
+
+def load_users_fresh():
+    # Baca USERS langsung, tanpa cache, tiap kali login!
+    df = load_sheet_fresh("USERS")
+    users = {}
+    roles = {}
+    if not df.empty and 'Nama' in df.columns:
+        for _, r in df.iterrows():
+            n = normal_nama(r.get("Nama",""))
+            if n and n != "NAN":
+                users[n] = str(r.get("Sandi","")).strip()
+                roles[n] = str(r.get("Role","siswa")).strip().lower()
+    return users, roles
+
 def load_pengumuman():
-    try:
-        df = load_sheet("PENGUMUMAN")
-        if df.empty:
-            return ["Selamat datang di SIKELAS Kelompok 5!"]
-        col = "Isi" if "Isi" in df.columns else df.columns[-1]
-        vals = df[col].dropna().astype(str).tolist()
-        return vals if vals else ["Selamat datang di SIKELAS Kelompok 5!"]
-    except:
-        return ["Selamat datang di SIKELAS Kelompok 5!"]
+    df = load_sheet_fresh("PENGUMUMAN")
+    if df.empty: return ["Selamat datang di SIKELAS Kelompok 5!"]
+    col = "Isi" if "Isi" in df.columns else df.columns[-1]
+    vals = df[col].dropna().astype(str).tolist()
+    return vals if vals else ["Selamat datang di SIKELAS Kelompok 5!"]
 
 def load_absensi_dari_sheet():
-    try:
-        df = load_sheet("ABSENSI")
-        if df.empty: return []
-        hasil = []
-        for _, r in df.iterrows():
-            hasil.append({"tanggal": str(r.get("Tanggal", "")), "minggu": minggu_key(str(r.get("Tanggal", "01-01-2026"))) if str(r.get("Tanggal","")) else "", "nama": str(r.get("Nama","")), "status": str(r.get("Status","Hadir")), "jam": str(r.get("Jam","")), "jarak_km": str(r.get("Jarak_Km","")), "keterangan": str(r.get("Keterangan","")), "foto": None})
-        return hasil
-    except: return []
+    df = load_sheet_fresh("ABSENSI")
+    if df.empty: return []
+    hasil = []
+    for _, r in df.iterrows():
+        hasil.append({"tanggal": str(r.get("Tanggal","")), "minggu": minggu_key(str(r.get("Tanggal","01-01-2026"))) if str(r.get("Tanggal","")) else "", "nama": normal_nama(r.get("Nama","")), "status": str(r.get("Status","Hadir")), "jam": str(r.get("Jam","")), "jarak_km": str(r.get("Jarak_Km","")), "keterangan": str(r.get("Keterangan","")), "foto": None})
+    return hasil
 
 def load_kas_dari_sheet():
-    try:
-        df = load_sheet("KAS")
-        if df.empty: return []
-        hasil = []
-        for _, r in df.iterrows():
-            try: jml = int(float(str(r.get("Jumlah", 0)).replace(",","").replace("Rp","").strip()))
-            except: jml = 0
-            hasil.append({"tanggal": str(r.get("Tanggal","")), "minggu": minggu_key(str(r.get("Tanggal","01-01-2026"))) if str(r.get("Tanggal","")) else "", "nama": str(r.get("Nama","")), "jenis": str(r.get("Jenis","Masuk")), "jumlah": jml, "ket": str(r.get("Ket","")), "status": str(r.get("Status","Terverifikasi"))})
-        return hasil
-    except: return []
+    df = load_sheet_fresh("KAS")
+    if df.empty: return []
+    hasil = []
+    for _, r in df.iterrows():
+        try: jml = int(float(str(r.get("Jumlah",0)).replace(",","").replace("Rp","").strip()))
+        except: jml = 0
+        hasil.append({"tanggal": str(r.get("Tanggal","")), "minggu": minggu_key(str(r.get("Tanggal","01-01-2026"))) if str(r.get("Tanggal","")) else "", "nama": normal_nama(r.get("Nama","")), "jenis": str(r.get("Jenis","Masuk")), "jumlah": jml, "ket": str(r.get("Ket","")), "status": str(r.get("Status","Terverifikasi"))})
+    return hasil
 
-try:
-    _df_users = load_sheet("USERS")
-    if not _df_users.empty and 'Nama' in _df_users.columns:
-        NAMA_SHEET = _df_users['Nama'].astype(str).str.strip().str.upper().tolist()
-        PASS_SHEET = dict(zip(_df_users['Nama'].astype(str).str.strip().str.upper(), _df_users['Sandi'].astype(str)))
-        ROLE_SHEET = dict(zip(_df_users['Nama'].astype(str).str.strip().str.upper(), _df_users['Role'].astype(str).str.lower()))
-    else:
-        raise Exception("Sheet kosong")
-except:
-    NAMA_SHEET = None
-    PASS_SHEET = None
-    ROLE_SHEET = None
+USERS_FRESH, ROLES_FRESH = load_users_fresh()
 
 SALDO_AWAL = 150_000
 RADIUS_KAMPUS_KM = 100.0
@@ -87,41 +83,28 @@ KAMPUS_LAT = -6.575883
 KAMPUS_LON = 106.650615
 KAMPUS_ALAMAT = "Jl. Raya Leuwiliang-Cibungbulang, Cemplang, Cibungbulang, Bogor 16630"
 
-NAMA = ["ANDIKA RAMDONI","FITRA RAMDAN","GIRI SETIAWAN","HILYAH MASROFAH","ICA ZAHIRA FADLIKA","JAELANI","LAILA ZAHRA","MUHAMAD FAISAL AKBAR","MUHAMAD SYAHDAN MUZAQI","PUTRI ESA","RASYID SIDIQ","SATRIA ALFARIZA","SITI ZAHROTUNNAJIAH"]
-if NAMA_SHEET:
-    for n in NAMA_SHEET:
-        if n not in NAMA and n != "ADMIN":
-            NAMA.append(n)
+NAMA = ["ANDIKA RAMDONI","FITRA RAMDAN","GIRI SETIAWAN","HILYAH MASROFAH","ICA ZAHIRA FADLIKA","JAELANI","LAILA ZAHRA","MUHAMAD FAISAL AKBAR","MUHAMAD SYAHDAN MUZAQI","PUTRI ESA","RASYID SIDIQ","SATRIA ALFARIZA","SITI ZAHROTUNNAJIAH","SITI ZAHROTUNNAJIA"]
+for n in USERS_FRESH.keys():
+    if n not in NAMA: NAMA.append(n)
 
 ROLE_DEFAULT = {n: "siswa" for n in NAMA}
 ROLE_DEFAULT["FITRA RAMDAN"] = "ketua"
 ROLE_DEFAULT["SITI ZAHROTUNNAJIAH"] = "bendahara"
-if ROLE_SHEET:
-    for k, v in ROLE_SHEET.items():
-        if v == "admin":
-            if k == "FITRA RAMDAN": ROLE_DEFAULT[k] = "ketua"
-            elif k == "SITI ZAHROTUNNAJIAH": ROLE_DEFAULT[k] = "bendahara"
-            else: ROLE_DEFAULT[k] = "siswa"
-        else: ROLE_DEFAULT[k] = v
+ROLE_DEFAULT["SITI ZAHROTUNNAJIA"] = "bendahara"
+for k, v in ROLES_FRESH.items():
+    if v == "admin":
+        if k == "FITRA RAMDAN": ROLE_DEFAULT[k] = "ketua"
+        elif k in ["SITI ZAHROTUNNAJIAH","SITI ZAHROTUNNAJIA"]: ROLE_DEFAULT[k] = "bendahara"
+        else: ROLE_DEFAULT[k] = "siswa"
+    else: ROLE_DEFAULT[k] = v
 
-ROLE_META = {
-    "ketua": {"label": "Ketua Kelas", "badge": "👑 Ketua", "color": "#f59e0b"},
-    "bendahara": {"label": "Bendahara", "badge": "💼 Bendahara", "color": "#10b981"},
-    "siswa": {"label": "Siswa", "badge": "🎓 Siswa", "color": "#60a5fa"},
-}
-
-PASSWORD_AWAL_DEFAULT = {"ANDIKA RAMDONI": "andika123","FITRA RAMDAN": "ketua555","GIRI SETIAWAN": "giri123","HILYAH MASROFAH": "hilyah123","ICA ZAHIRA FADLIKA": "ica123","JAELANI": "jael123","LAILA ZAHRA": "laila123","MUHAMAD FAISAL AKBAR": "faisal123","MUHAMAD SYAHDAN MUZAQI": "syahdan123","PUTRI ESA": "putri123","RASYID SIDIQ": "rasyid123","SATRIA ALFARIZA": "satria123","SITI ZAHROTUNNAJIAH": "kas555"}
-if PASS_SHEET:
-    for k, v in PASS_SHEET.items(): PASSWORD_AWAL_DEFAULT[k] = v
+ROLE_META = {"ketua": {"label": "Ketua Kelas", "badge": "👑 Ketua", "color": "#f59e0b"},"bendahara": {"label": "Bendahara", "badge": "💼 Bendahara", "color": "#10b981"},"siswa": {"label": "Siswa", "badge": "🎓 Siswa", "color": "#60a5fa"}}
 
 JADWAL_KAMIS = [{"Hari": "KAMIS", "Jam": "16.00 - 17.00", "Matkul": "Agama", "Dosen": "Dr. Arsyad", "Ruang": "Gabungan / Zoom"},{"Hari": "KAMIS", "Jam": "17.00 - 18.10", "Matkul": "Pancasila", "Dosen": "Chikal Akmal Fauzi, S.Sos.", "Ruang": "Gabungan / Zoom"},{"Hari": "KAMIS", "Jam": "18.30 - 19.30", "Matkul": "Kreativitas, Inovasi, dan Design Thinking", "Dosen": "Rizki Riyanto, M.Pd.", "Ruang": "Gabungan / Zoom"},{"Hari": "KAMIS", "Jam": "19.40 - 20.40", "Matkul": "Pengembangan Karakter, Soft Skill Wirausaha dan Etika Profesi", "Dosen": "Yusfitriadi, M.Pd.", "Ruang": "Gabungan / Zoom"}]
 JADWAL_SABTU = [{"Hari": "SABTU", "Jam": "08.00 - 09.00", "Matkul": "Dasar-Dasar Pemrograman", "Dosen": "Niko Sasvito, M.Kom.", "Ruang": "RUANG 4"},{"Hari": "SABTU", "Jam": "09.10 - 10.10", "Matkul": "Dasar Sistem Informasi", "Dosen": "Agus Sulistia, S.Kom., M.Kom.", "Ruang": "RUANG 4"},{"Hari": "SABTU", "Jam": "10.20 - 11.20", "Matkul": "Literasi Digital & AI Dasar", "Dosen": "Yusfitriadi, M.Pd.", "Ruang": "RUANG 4"},{"Hari": "SABTU", "Jam": "11.30 - 12.30", "Matkul": "Matematika Diskret", "Dosen": "Mustopa, M.Mat.", "Ruang": "RUANG 4"}]
 
 st.set_page_config(page_title="SIKELAS", page_icon="🎓", layout="centered")
 
-def hash_password(plain: str, nama: str) -> str:
-    salted = f"sikelas_v1::{nama.strip().upper()}::{plain}"
-    return hashlib.sha256(salted.encode("utf-8")).hexdigest()
 def format_rp(nominal: int) -> str:
     return f"Rp {nominal:,}".replace(",", ".")
 def minggu_key(tanggal_str: str) -> str:
@@ -131,7 +114,7 @@ def minggu_key(tanggal_str: str) -> str:
         return f"{iso_year}-W{iso_week:02d}"
     except: return ""
 def deteksi_role(nama: str) -> dict:
-    role = st.session_state.ROLES.get(nama.strip().upper(), "siswa")
+    role = st.session_state.ROLES.get(normal_nama(nama), "siswa")
     meta = ROLE_META.get(role, ROLE_META["siswa"])
     return {"role": role, **meta}
 def jarak_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -148,7 +131,7 @@ def encode_foto(uploaded_file) -> dict | None:
     return {"name": uploaded_file.name if hasattr(uploaded_file, "name") else "foto_kamera.jpg", "mime": mime, "data_url": f"data:{mime};base64,{b64}"}
 
 def init_state() -> None:
-    defaults = {"AUTH_HASH": {n: hash_password(PASSWORD_AWAL_DEFAULT.get(n, "12345"), n) for n in NAMA},"ROLES": dict(ROLE_DEFAULT),"kode_absen": "KELAS5","login": False,"nama": "","absensi": load_absensi_dari_sheet(),"kas": load_kas_dari_sheet(),"matkul_tersimpan": [{"pemilik": "FITRA RAMDAN","hari": "SABTU","jam": "08.00 - 09.00","matkul": "Dasar-Dasar Pemrograman","dosen": "Niko Sasvito, M.Kom.","ruang": "RUANG 4","catatan": "Latihan IDLE & enumerate","files": []}],"pengumuman": load_pengumuman(),"show_welcome": False,"page": "beranda"}
+    defaults = {"ROLES": dict(ROLE_DEFAULT),"kode_absen": "KELAS5","login": False,"nama": "","absensi": load_absensi_dari_sheet(),"kas": load_kas_dari_sheet(),"matkul_tersimpan": [{"pemilik": "FITRA RAMDAN","hari": "SABTU","jam": "08.00 - 09.00","matkul": "Dasar-Dasar Pemrograman","dosen": "Niko Sasvito, M.Kom.","ruang": "RUANG 4","catatan": "Latihan IDLE & enumerate","files": []}],"pengumuman": load_pengumuman(),"show_welcome": False,"page": "beranda"}
     for k, v in defaults.items():
         if k not in st.session_state: st.session_state[k] = v
     st.session_state.ROLES["FITRA RAMDAN"] = "ketua"
@@ -176,16 +159,19 @@ if not st.session_state.login:
         sandi = st.text_input("Sandi", placeholder="Masukkan Sandi", type="password")
         submit = st.form_submit_button("MASUK", use_container_width=True, type="primary")
     if submit:
-        nama_clean = nama.strip().upper()
-        expected_hash = st.session_state.AUTH_HASH.get(nama_clean)
-        if expected_hash and expected_hash == hash_password(sandi, nama_clean):
+        # Baca ulang Sheet pas tombol MASUK diklik! Jadi sandi baru langsung kebaca!
+        users_now, roles_now = load_users_fresh()
+        nama_n = normal_nama(nama)
+        sandi_n = sandi.strip()
+        if nama_n in users_now and users_now[nama_n] == sandi_n:
             st.session_state.login = True
-            st.session_state.nama = nama_clean
+            st.session_state.nama = nama_n
+            st.session_state.ROLES.update(roles_now)
             st.session_state.show_welcome = True
             st.session_state.page = "beranda"
             st.rerun()
         else:
-            st.error("Nama atau sandi salah.")
+            st.error("Nama atau sandi salah. Cek Sheet USERS, sandi lu yang sekarang apa?")
     st.stop()
 
 role_info = deteksi_role(st.session_state.nama)
@@ -218,12 +204,11 @@ if page == "beranda":
     st.markdown("")
     if st.button("👤 Profil & Ganti Sandi", use_container_width=True):
         st.session_state.page = "sandi"; st.rerun()
-    if st.button("🔄 Refresh Data dari Sheet (Biar Permanen)", use_container_width=True):
-        st.cache_data.clear()
+    if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
         st.session_state.absensi = load_absensi_dari_sheet()
         st.session_state.kas = load_kas_dari_sheet()
         st.session_state.pengumuman = load_pengumuman()
-        st.success("Data ditarik ulang dari Sheet!")
+        st.success("Data ditarik ulang dari Sheet! Permanen!")
         st.rerun()
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.login = False; st.session_state.nama = ""; st.session_state.page = "beranda"; st.rerun()
@@ -234,7 +219,6 @@ if page == "beranda":
         st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
     st.markdown("#### 📢 Pengumuman")
     if st.button("🔄 Refresh Pengumuman", use_container_width=True):
-        st.cache_data.clear()
         st.session_state.pengumuman = load_pengumuman()
         st.rerun()
     for idx, p in enumerate(st.session_state.pengumuman):
@@ -253,7 +237,6 @@ if page == "beranda":
                 if p_baru.strip():
                     st.session_state.pengumuman.append(p_baru.strip())
                     kirim_ke_sheet({"tanggal": hari, "judul": "Pengumuman", "isi": p_baru.strip()}, "PENGUMUMAN")
-                    st.cache_data.clear()
                     st.success("Pengumuman terkirim ke semua siswa & ke Sheet!")
                     st.rerun()
     st.markdown("#### ⚡ Absen Terakhir")
@@ -268,7 +251,6 @@ elif page == "absensi":
     if role == "ketua": st.caption(f"Kode aktif (Ketua): **{st.session_state.kode_absen}**")
     kode_input = st.text_input("Kode Absen", placeholder="Masukkan Kode Absen").strip().upper()
     st.markdown("📸 **Foto Selfie di Kampus (Wajib - Langsung Foto!)**")
-    st.caption("⚠️ Wajib foto langsung dari kamera! Gak bisa upload dari galeri biar gak pake stok foto lama!")
     foto_file = st.camera_input("Ambil Foto Sekarang", help="Izinkan akses kamera, lalu foto selfie di kampus!")
     if foto_file is not None: st.success("✅ Foto berhasil diambil!")
     else: st.warning("⚠️ Kamu belum foto! Kamera harus diizinkan dulu ya!")
@@ -381,7 +363,6 @@ elif page == "matkul":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"; st.rerun()
     st.markdown("### 📚 Simpan Matkul & File Materi")
-    st.caption("⚠️ Matkul masih sementara, belum permanen. Biar permanen harus bikin Sheet MATKUL baru. Bilang gue kalo mau gue bikinin!")
     all_template = JADWAL_KAMIS + JADWAL_SABTU; opsi_matkul = [f"{x['Hari']} | {x['Matkul']} ({x['Dosen']})" for x in all_template] + ["Custom / Lainnya"]
     with st.form("simpan_matkul_form"):
         pilihan = st.selectbox("Pilih dari Jadwal Kelas", opsi_matkul)
@@ -417,14 +398,13 @@ elif page == "sandi":
     with st.form("ganti_sandi_form"):
         lama = st.text_input("Sandi Lama", type="password"); baru = st.text_input("Sandi Baru", type="password"); baru2 = st.text_input("Ulangi Sandi Baru", type="password"); simpan = st.form_submit_button("Simpan Password Baru", use_container_width=True, type="primary")
     if simpan:
-        nama_aktif = st.session_state.nama
-        if st.session_state.AUTH_HASH[nama_aktif] != hash_password(lama, nama_aktif): st.error("Sandi lama salah.")
+        users_now, _ = load_users_fresh()
+        nama_aktif = normal_nama(st.session_state.nama)
+        if nama_aktif not in users_now or users_now[nama_aktif] != lama.strip(): st.error("Sandi lama salah.")
         elif len(baru) < 4: st.error("Sandi baru minimal 4 karakter.")
         elif baru != baru2: st.error("Konfirmasi sandi baru tidak sama.")
         else:
-            st.session_state.AUTH_HASH[nama_aktif] = hash_password(baru, nama_aktif)
-            kirim_ke_sheet({"nama": nama_aktif, "sandi_baru": baru}, "UPDATE_SANDI")
-            st.cache_data.clear()
-            st.success("Password berhasil diganti & ke-save ke Sheet USERS! Coba logout & login pake sandi baru!")
+            kirim_ke_sheet({"nama": nama_aktif, "sandi_baru": baru.strip()}, "UPDATE_SANDI")
+            st.success("Password berhasil diganti & ke-save ke Sheet USERS! Sekarang logout & login pake sandi BARU, langsung bisa! Gak perlu Reboot!")
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.login = False; st.session_state.nama = ""; st.session_state.page = "beranda"; st.rerun()
