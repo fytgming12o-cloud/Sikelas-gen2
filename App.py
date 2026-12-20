@@ -389,6 +389,10 @@ elif page == "sandi":
         if st.session_state.AUTH_HASH[nama_aktif] != hash_password(lama, nama_aktif): st.error("Sandi lama salah.")
         elif len(baru) < 4: st.error("Sandi baru minimal 4 karakter.")
         elif baru != baru2: st.error("Konfirmasi sandi baru tidak sama.")
-        else: st.session_state.AUTH_HASH[nama_aktif] = hash_password(baru, nama_aktif); st.success("Password berhasil diganti.")
+        else:
+            st.session_state.AUTH_HASH[nama_aktif] = hash_password(baru, nama_aktif)
+            kirim_ke_sheet({"nama": nama_aktif, "sandi_baru": baru}, "UPDATE_SANDI")
+            st.cache_data.clear()
+            st.success("Password berhasil diganti & ke-save ke Sheet USERS! Coba logout & login pake sandi baru!")
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.login = False; st.session_state.nama = ""; st.session_state.page = "beranda"; st.rerun()
