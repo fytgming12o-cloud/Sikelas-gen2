@@ -150,7 +150,7 @@ def init_state() -> None:
 def inject_css() -> None:
     st.markdown("""<style>
     [data-testid="stHeader"] { display: none !important; }
-    .block-container {max-width: 480px !important;padding: 10px 14px 110px 14px !important;}
+    .block-container {max-width: 480px !important;padding: 10px 14px 80px 14px !important;}
     [data-testid="stHorizontalBlock"] {flex-wrap: nowrap !important;gap: 6px !important;}
     [data-testid="stHorizontalBlock"] > div {flex: 1 !important;min-width: 0 !important;}
     .sikelas-top {display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
@@ -165,12 +165,10 @@ def inject_css() -> None:
     .icon-label {font-size:11px;font-weight:700;margin-top:4px;}
     .sikelas-info {background:linear-gradient(90deg,#175c7a,#1b8098);color:#fff;font-size:12px;border-radius:12px;padding:10px 12px;margin-top:10px;}
     .sikelas-card {border-radius:16px;padding:14px 16px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.08);}
-    /* BOTTOM NAV NEMPEL */
-    .bottom-nav-wrap {position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: #151a22 !important; border-top: 1px solid rgba(255,255,255,0.12) !important; padding: 8px 12px 18px 12px !important; z-index: 999999 !important;}
-    .bottom-nav-wrap [data-testid="stHorizontalBlock"] {gap: 0px !important;}
-    .bottom-nav-wrap button {background: transparent !important; border: none !important; color: #fff !important; font-size: 20px !important; padding: 2px 0 0 0 !important;}
-    .bottom-nav-label {text-align:center;font-size:10px;color:#9aa4b2;margin-top:-4px;}
-    .bottom-nav-label.active {color:#fff;font-weight:800;}
+    /* BOTTOM NAV KECIL - NEMPEL, GAK GEDE */
+    .bottom-nav-wrap {position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: #151a22 !important; border-top: 1px solid rgba(255,255,255,0.12) !important; padding: 4px 6px 8px 6px !important; z-index: 999999 !important;}
+    .bottom-nav-wrap [data-testid="stHorizontalBlock"] {gap: 2px !important;}
+    .bottom-nav-wrap button {background: transparent !important; border: none !important; color: #fff !important; font-size: 11px !important; line-height: 1.1 !important; padding: 2px 0 !important; height: 44px !important; min-height: 44px !important; white-space: pre-line !important;}
     </style>""", unsafe_allow_html=True)
 
 def render_header_and_banner(hari: str, role_info: dict) -> None:
@@ -183,21 +181,17 @@ def render_bottom_nav(active: str):
     st.markdown('<div class="bottom-nav-wrap">', unsafe_allow_html=True)
     b1, b2, b3, b4 = st.columns(4)
     with b1:
-        if st.button("🏠", key="nav_home", use_container_width=True):
+        if st.button("🏠\nHome", key="nav_home", use_container_width=True):
             st.session_state.page = "beranda"; st.rerun()
-        st.markdown(f'<div class="bottom-nav-label {"active" if active=="beranda" else ""}">Home</div>', unsafe_allow_html=True)
     with b2:
-        if st.button("📋", key="nav_absen", use_container_width=True):
+        if st.button("📋\nAbsen", key="nav_absen", use_container_width=True):
             st.session_state.page = "absensi"; st.rerun()
-        st.markdown(f'<div class="bottom-nav-label {"active" if active=="absensi" else ""}">Absen</div>', unsafe_allow_html=True)
     with b3:
-        if st.button("💰", key="nav_kas", use_container_width=True):
+        if st.button("💰\nKas", key="nav_kas", use_container_width=True):
             st.session_state.page = "kas"; st.rerun()
-        st.markdown(f'<div class="bottom-nav-label {"active" if active=="kas" else ""}">Kas</div>', unsafe_allow_html=True)
     with b4:
-        if st.button("👤", key="nav_profil", use_container_width=True):
+        if st.button("👤\nProfil", key="nav_profil", use_container_width=True):
             st.session_state.page = "sandi"; st.rerun()
-        st.markdown(f'<div class="bottom-nav-label {"active" if active=="sandi" else ""}">Profil</div>', unsafe_allow_html=True)
     st.markdown('</div>', unsafe_allow_html=True)
 
 init_state()
@@ -466,5 +460,4 @@ elif page == "sandi":
     if st.button("🚪 Logout", use_container_width=True, type="primary"):
         st.session_state.login = False; st.session_state.nama = ""; st.session_state.page = "beranda"; st.rerun()
 
-# ===== BOTTOM NAV - SELALU NEMPEL DI BAWAH, DI SEMUA HALAMAN! =====
 render_bottom_nav(page)
