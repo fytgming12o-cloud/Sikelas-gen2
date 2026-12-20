@@ -91,18 +91,15 @@ def load_kas_dari_sheet():
     return hasil
 
 USERS_FRESH, ROLES_FRESH = load_users_fresh()
-
 SALDO_AWAL = 150_000
 RADIUS_KAMPUS_KM = 100.0
 KAMPUS_LAT = -6.575883
 KAMPUS_LON = 106.650615
 KAMPUS_ALAMAT = "Jl. Raya Leuwiliang-Cibungbulang, Cemplang, Cibungbulang, Bogor 16630"
 KODE_ABSEN_PATEN = "KELAS5"
-
 NAMA = ["ANDIKA RAMDONI","FITRA RAMDAN","GIRI SETIAWAN","HILYAH MASROFAH","ICA ZAHIRA FADLIKA","JAELANI","LAILA ZAHRA","MUHAMAD FAISAL AKBAR","MUHAMAD SYAHDAN MUZAQI","PUTRI ESA","RASYID SIDIQ","SATRIA ALFARIZA","SITI ZAHROTUNNAJIAH"]
 for n in USERS_FRESH.keys():
     if n not in NAMA: NAMA.append(n)
-
 ROLE_DEFAULT = {n: "siswa" for n in NAMA}
 ROLE_DEFAULT["FITRA RAMDAN"] = "ketua"
 ROLE_DEFAULT["SITI ZAHROTUNNAJIAH"] = "bendahara"
@@ -112,9 +109,7 @@ for k, v in ROLES_FRESH.items():
         elif k == "SITI ZAHROTUNNAJIAH": ROLE_DEFAULT[k] = "bendahara"
         else: ROLE_DEFAULT[k] = "siswa"
     else: ROLE_DEFAULT[k] = v
-
 ROLE_META = {"ketua": {"label": "Ketua Kelas", "badge": "👑 Ketua", "color": "#f59e0b"},"bendahara": {"label": "Bendahara", "badge": "💼 Bendahara", "color": "#10b981"},"siswa": {"label": "Siswa", "badge": "🎓 Siswa", "color": "#60a5fa"}}
-
 JADWAL_KAMIS = [{"Hari": "KAMIS", "Jam": "16.00 - 17.00", "Matkul": "Agama", "Dosen": "Dr. Arsyad", "Ruang": "Gabungan / Zoom"},{"Hari": "KAMIS", "Jam": "17.00 - 18.10", "Matkul": "Pancasila", "Dosen": "Chikal Akmal Fauzi, S.Sos.", "Ruang": "Gabungan / Zoom"},{"Hari": "KAMIS", "Jam": "18.30 - 19.30", "Matkul": "Kreativitas, Inovasi, dan Design Thinking", "Dosen": "Rizki Riyanto, M.Pd.", "Ruang": "Gabungan / Zoom"},{"Hari": "KAMIS", "Jam": "19.40 - 20.40", "Matkul": "Pengembangan Karakter, Soft Skill Wirausaha dan Etika Profesi", "Dosen": "Yusfitriadi, M.Pd.", "Ruang": "Gabungan / Zoom"}]
 JADWAL_SABTU = [{"Hari": "SABTU", "Jam": "08.00 - 09.00", "Matkul": "Dasar-Dasar Pemrograman", "Dosen": "Niko Sasvito, M.Kom.", "Ruang": "RUANG 4"},{"Hari": "SABTU", "Jam": "09.10 - 10.10", "Matkul": "Dasar Sistem Informasi", "Dosen": "Agus Sulistia, S.Kom., M.Kom.", "Ruang": "RUANG 4"},{"Hari": "SABTU", "Jam": "10.20 - 11.20", "Matkul": "Literasi Digital & AI Dasar", "Dosen": "Yusfitriadi, M.Pd.", "Ruang": "RUANG 4"},{"Hari": "SABTU", "Jam": "11.30 - 12.30", "Matkul": "Matematika Diskret", "Dosen": "Mustopa, M.Mat.", "Ruang": "RUANG 4"}]
 
@@ -155,7 +150,7 @@ def init_state() -> None:
 def inject_css() -> None:
     st.markdown("""<style>
     [data-testid="stHeader"] { display: none !important; }
-    .block-container {max-width: 480px !important;padding: 10px 14px 30px 14px !important;}
+    .block-container {max-width: 480px !important;padding: 10px 14px 110px 14px !important;}
     [data-testid="stHorizontalBlock"] {flex-wrap: nowrap !important;gap: 6px !important;}
     [data-testid="stHorizontalBlock"] > div {flex: 1 !important;min-width: 0 !important;}
     .sikelas-top {display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
@@ -170,6 +165,12 @@ def inject_css() -> None:
     .icon-label {font-size:11px;font-weight:700;margin-top:4px;}
     .sikelas-info {background:linear-gradient(90deg,#175c7a,#1b8098);color:#fff;font-size:12px;border-radius:12px;padding:10px 12px;margin-top:10px;}
     .sikelas-card {border-radius:16px;padding:14px 16px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.08);}
+    /* BOTTOM NAV NEMPEL */
+    .bottom-nav-wrap {position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: #151a22 !important; border-top: 1px solid rgba(255,255,255,0.12) !important; padding: 8px 12px 18px 12px !important; z-index: 999999 !important;}
+    .bottom-nav-wrap [data-testid="stHorizontalBlock"] {gap: 0px !important;}
+    .bottom-nav-wrap button {background: transparent !important; border: none !important; color: #fff !important; font-size: 20px !important; padding: 2px 0 0 0 !important;}
+    .bottom-nav-label {text-align:center;font-size:10px;color:#9aa4b2;margin-top:-4px;}
+    .bottom-nav-label.active {color:#fff;font-weight:800;}
     </style>""", unsafe_allow_html=True)
 
 def render_header_and_banner(hari: str, role_info: dict) -> None:
@@ -177,6 +178,27 @@ def render_header_and_banner(hari: str, role_info: dict) -> None:
     <div><div class="sikelas-top-title">🎓 SIKELAS</div><div class="sikelas-top-sub">Sistem Informasi Kelas</div></div>
     <div class="sikelas-halo">Halo, {st.session_state.nama.split()[0]} {role_info['badge']}</div>
     </div>""", unsafe_allow_html=True)
+
+def render_bottom_nav(active: str):
+    st.markdown('<div class="bottom-nav-wrap">', unsafe_allow_html=True)
+    b1, b2, b3, b4 = st.columns(4)
+    with b1:
+        if st.button("🏠", key="nav_home", use_container_width=True):
+            st.session_state.page = "beranda"; st.rerun()
+        st.markdown(f'<div class="bottom-nav-label {"active" if active=="beranda" else ""}">Home</div>', unsafe_allow_html=True)
+    with b2:
+        if st.button("📋", key="nav_absen", use_container_width=True):
+            st.session_state.page = "absensi"; st.rerun()
+        st.markdown(f'<div class="bottom-nav-label {"active" if active=="absensi" else ""}">Absen</div>', unsafe_allow_html=True)
+    with b3:
+        if st.button("💰", key="nav_kas", use_container_width=True):
+            st.session_state.page = "kas"; st.rerun()
+        st.markdown(f'<div class="bottom-nav-label {"active" if active=="kas" else ""}">Kas</div>', unsafe_allow_html=True)
+    with b4:
+        if st.button("👤", key="nav_profil", use_container_width=True):
+            st.session_state.page = "sandi"; st.rerun()
+        st.markdown(f'<div class="bottom-nav-label {"active" if active=="sandi" else ""}">Profil</div>', unsafe_allow_html=True)
+    st.markdown('</div>', unsafe_allow_html=True)
 
 init_state()
 inject_css()
@@ -221,7 +243,6 @@ render_header_and_banner(hari, role_info)
 page = st.session_state.page
 
 if page == "beranda":
-    # ===== IKON DI ATAS - SARAN TEMEN LU! =====
     c1, c2, c3, c4 = st.columns(4)
     with c1:
         st.markdown("""<div class="icon-btn icon-red"><div style="font-size:30px;">📋</div><div class="icon-label">ABSEN</div></div>""", unsafe_allow_html=True)
@@ -240,17 +261,6 @@ if page == "beranda":
         if st.button("📚", key="m_matkul_icon", use_container_width=True):
             st.session_state.page = "matkul"; st.rerun()
     st.markdown(f"""<div class="sikelas-info">📅 {hari} | {KAMPUS_ALAMAT}</div>""", unsafe_allow_html=True)
-    st.markdown("")
-    if st.button("👤 Profil", use_container_width=True):
-        st.session_state.page = "sandi"; st.rerun()
-    if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
-        st.session_state.absensi = load_absensi_dari_sheet()
-        st.session_state.kas = load_kas_dari_sheet()
-        st.session_state.pengumuman = load_pengumuman()
-        st.success("Data ditarik ulang dari Sheet! Permanen!")
-        st.rerun()
-    if st.button("🚪 Logout", use_container_width=True):
-        st.session_state.login = False; st.session_state.nama = ""; st.session_state.page = "beranda"; st.rerun()
     st.markdown("### Aktivitas Kelas")
     persen_hadir = round(hadir_count/len(NAMA)*100) if len(NAMA) else 0
     st.markdown(f"""<div style="display:flex;gap:10px;margin-bottom:12px;"><div style="flex:1;background:#1e2a38;border-radius:16px;padding:14px;"><div style="font-size:12px;color:#9aa4b2;">💰 Saldo Kas</div><div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">{format_rp(saldo)}</div><div style="font-size:11px;color:#10b981;margin-top:2px;">● Terverifikasi</div></div><div style="flex:1;background:#1e2a38;border-radius:16px;padding:14px;"><div style="font-size:12px;color:#9aa4b2;">✅ Hadir Hari Ini</div><div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">{hadir_count} / {len(NAMA)}</div><div style="font-size:11px;color:#f59e0b;margin-top:2px;">{persen_hadir}% hadir</div></div></div>""", unsafe_allow_html=True)
@@ -281,8 +291,6 @@ if page == "beranda":
     else: st.caption("Belum ada catatan absen hari ini.")
 
 elif page == "absensi":
-    if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
-        st.session_state.page = "beranda"; st.rerun()
     st.markdown("### ✅ Absen & Bukti Foto Kuliah")
     st.caption(f"Kode Absen: **{KODE_ABSEN_PATEN}**")
     kode_input = st.text_input("Kode Absen", placeholder="Masukkan Kode Absen").strip().upper()
@@ -353,8 +361,6 @@ elif page == "absensi":
     if not ada_foto: st.caption("Belum ada foto bukti hari ini.")
 
 elif page == "kas":
-    if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
-        st.session_state.page = "beranda"; st.rerun()
     st.markdown("### 💰 Kas Kelas")
     k1, k2 = st.columns(2); k1.metric("Saldo Terverifikasi", format_rp(saldo)); k2.metric("Menunggu Verifikasi", str(len(kas_pending)))
     if udah_bayar_hari_ini: st.info("Pembayaran kas hari ini untuk akunmu sudah dikirim/tercatat.")
@@ -416,13 +422,9 @@ elif page == "kas":
     else: st.caption("Belum ada transaksi.")
 
 elif page == "jadwal":
-    if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
-        st.session_state.page = "beranda"; st.rerun()
     st.markdown("### 📅 Jadwal Kuliah"); st.markdown("**KAMIS — Online / Zoom**"); st.dataframe(pd.DataFrame(JADWAL_KAMIS), use_container_width=True, hide_index=True); st.markdown("**SABTU — Offline di Kampus**"); st.dataframe(pd.DataFrame(JADWAL_SABTU), use_container_width=True, hide_index=True)
 
 elif page == "matkul":
-    if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
-        st.session_state.page = "beranda"; st.rerun()
     st.markdown("### 📚 Simpan Matkul & File Materi")
     all_template = JADWAL_KAMIS + JADWAL_SABTU; opsi_matkul = [f"{x['Hari']} | {x['Matkul']} ({x['Dosen']})" for x in all_template] + ["Custom / Lainnya"]
     with st.form("simpan_matkul_form"):
@@ -453,9 +455,16 @@ elif page == "matkul":
     else: st.caption("Belum ada matkul tersimpan.")
 
 elif page == "sandi":
-    if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
-        st.session_state.page = "beranda"; st.rerun()
     st.markdown("### 👤 Profil"); st.write(f"Nama: **{st.session_state.nama}**"); st.write(f"Role: **{role_info['badge']} ({role_info['label']})**")
     st.info("Ganti sandi lewat Sheet USERS langsung ya! Ubah kolom Sandi di Sheet, contoh: fitra123 -> fitra555. Terus login lagi pake sandi baru!")
-    if st.button("🚪 Logout", use_container_width=True):
+    if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
+        st.session_state.absensi = load_absensi_dari_sheet()
+        st.session_state.kas = load_kas_dari_sheet()
+        st.session_state.pengumuman = load_pengumuman()
+        st.success("Data ditarik ulang!")
+        st.rerun()
+    if st.button("🚪 Logout", use_container_width=True, type="primary"):
         st.session_state.login = False; st.session_state.nama = ""; st.session_state.page = "beranda"; st.rerun()
+
+# ===== BOTTOM NAV - SELALU NEMPEL DI BAWAH, DI SEMUA HALAMAN! =====
+render_bottom_nav(page)
