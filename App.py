@@ -119,35 +119,65 @@ def init_state()->None:
 def inject_css()->None:
     st.markdown("""<style>
     [data-testid="stHeader"]{display:none !important;}
-    .block-container{max-width:480px !important;padding:10px 14px 90px 14px !important;}
+    .block-container{max-width:480px !important;padding:10px 14px 100px 14px !important;}
     [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:6px !important;}
-    [data-testid="stHorizontalBlock"] > div{flex:1 !important;min-width:0 !important;}
     .sikelas-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
     .sikelas-top-title{font-size:26px;font-weight:800;line-height:1;}
     .sikelas-top-sub{color:#9aa4b2;font-size:11px;}
     .sikelas-halo{font-size:12px;color:#fff;background:#242933;padding:6px 10px;border-radius:999px;white-space:nowrap;}
     .sikelas-info{background:linear-gradient(90deg,#175c7a,#1b8098);color:#fff;font-size:12px;border-radius:12px;padding:10px 12px;margin-top:10px;}
-    /* BOTTOM NAV TIKTOK - LANGSUNG NEMPEL DI LAYAR, GAK PERLU SCROLL! */
-    [data-testid="stHorizontalBlock"]:last-of-type{position:fixed !important;bottom:0 !important;left:0 !important;right:0 !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.15) !important;padding:6px 10px 12px 10px !important;z-index:999999 !important;}
-    [data-testid="stHorizontalBlock"]:last-of-type button{background:transparent !important;border:none !important;color:#fff !important;font-size:22px !important;height:38px !important;min-height:38px !important;}
-    .top6 button{background:transparent !important;border:none !important;color:transparent !important;height:18px !important;min-height:18px !important;padding:0 !important;margin-top:-4px !important;}
     </style>""", unsafe_allow_html=True)
 
-def render_header(hari:str, role_info:dict)->None:
+def render_header(role_info:dict)->None:
     st.markdown(f"""<div class="sikelas-top"><div><div class="sikelas-top-title">🎓 SIKELAS</div><div class="sikelas-top-sub">Sistem Informasi Kelas</div></div><div class="sikelas-halo">Halo, {st.session_state.nama.split()[0]} {role_info['badge']}</div></div>""", unsafe_allow_html=True)
 
+def render_top_6():
+    # 6 KOTAK KECIL - PAKE HTML LINK, GAK DOBEL TOMBOL PUTIH LAGI!
+    st.markdown("""<div style="display:flex;gap:6px;margin-bottom:8px;">
+    <a href="?page=absensi" style="flex:1;background:#d9534f;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">📋</div><div style="font-size:9px;font-weight:700;">ABSEN</div></a>
+    <a href="?page=kas" style="flex:1;background:#c7922e;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">💰</div><div style="font-size:9px;font-weight:700;">KAS</div></a>
+    <a href="?page=jadwal" style="flex:1;background:#6e66d6;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">📅</div><div style="font-size:9px;font-weight:700;">JADWAL</div></a>
+    <a href="?page=matkul" style="flex:1;background:#1d7874;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">📚</div><div style="font-size:9px;font-weight:700;">MATKUL</div></a>
+    <a href="?page=pengumuman" style="flex:1;background:#1e6bff;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">📢</div><div style="font-size:9px;font-weight:700;">PENGUM.</div></a>
+    <a href="?page=sandi" style="flex:1;background:#6b7280;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;text-decoration:none;"><div style="font-size:20px;">👤</div><div style="font-size:9px;font-weight:700;">SANDI</div></a>
+    </div>""", unsafe_allow_html=True)
+
 def render_bottom_nav():
-    b1,b2,b3,b4 = st.columns(4)
-    with b1:
-        if st.button("🏠", key="nav_home", use_container_width=True): st.session_state.page="beranda"; st.rerun()
-    with b2:
-        if st.button("📋", key="nav_absen", use_container_width=True): st.session_state.page="absensi"; st.rerun()
-    with b3:
-        if st.button("💰", key="nav_kas", use_container_width=True): st.session_state.page="kas"; st.rerun()
-    with b4:
-        if st.button("👤", key="nav_profil", use_container_width=True): st.session_state.page="sandi"; st.rerun()
+    # BOTTOM NAV HTML MURNI - NEMPEL KAYAK TIKTOK, GAK KETUKER!
+    st.markdown("""<div style="position:fixed;bottom:0;left:0;right:0;background:#151a22;border-top:1px solid rgba(255,255,255,0.2);display:flex;justify-content:space-around;padding:10px 0 14px 0;z-index:999999;">
+    <a href="?page=beranda" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">🏠<div style="font-size:10px;">Home</div></a>
+    <a href="?page=absensi" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">📋<div style="font-size:10px;">Absen</div></a>
+    <a href="?page=kas" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">💰<div style="font-size:10px;">Kas</div></a>
+    <a href="?page=pengumuman" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">📢<div style="font-size:10px;">Info</div></a>
+    <a href="?page=sandi" style="text-align:center;color:#fff;text-decoration:none;font-size:22px;">👤<div style="font-size:10px;">Profil</div></a>
+    </div>""", unsafe_allow_html=True)
+
+def tabel_html_absen(data):
+    html="<table style='width:100%;border-collapse:collapse;font-size:12px;color:#fff;'><tr style='background:#1e6bff;'><th style='padding:8px;text-align:left;'>Nama</th><th style='padding:8px;'>Status</th><th style='padding:8px;'>Jam</th></tr>"
+    for r in data:
+        if r["Status"]=="Hadir": warna="#10b981"
+        elif r["Status"]=="Izin": warna="#f59e0b"
+        elif r["Status"]=="Alfa": warna="#ef4444"
+        else: warna="#9aa4b2"
+        html+=f"<tr style='border-bottom:1px solid rgba(255,255,255,0.1);background:#1e2a38;'><td style='padding:8px;'>{r['Nama']}</td><td style='padding:8px;text-align:center;color:{warna};font-weight:700;'>{r['Status']}</td><td style='padding:8px;text-align:center;'>{r['Jam']}</td></tr>"
+    html+="</table>"
+    return html
+
+def tabel_html_kas(data):
+    html="<table style='width:100%;border-collapse:collapse;font-size:12px;color:#fff;'><tr style='background:#c7922e;'><th style='padding:8px;text-align:left;'>Nama</th><th style='padding:8px;'>Status</th><th style='padding:8px;'>Jumlah</th></tr>"
+    for r in data:
+        warna="#10b981" if "Udah Bayar" in r["Status"] else "#ef4444"
+        jml=f"Rp {r['Jumlah']:,}".replace(",",".") if r["Jumlah"]!="-" else "-"
+        html+=f"<tr style='border-bottom:1px solid rgba(255,255,255,0.1);background:#1e2a38;'><td style='padding:8px;'>{r['Nama']}</td><td style='padding:8px;text-align:center;color:{warna};font-weight:700;font-size:11px;'>{r['Status']}</td><td style='padding:8px;text-align:center;'>{jml}</td></tr>"
+    html+="</table>"
+    return html
 
 init_state(); inject_css()
+# BACA KLIK DARI HTML LINK (ATAS + BAWAH)
+qp = st.query_params.get("page", "")
+if qp and qp in ["beranda","absensi","kas","pengumuman","jadwal","matkul","sandi"]:
+    st.session_state.page = qp
+
 if not st.session_state.login:
     st.markdown("""<div style="text-align:center;padding-top:44px;"><div style="font-size:68px;">🎓</div><h1 style="margin:0;font-size:32px;">SIKELAS</h1><p style="color:#00C6FF;font-size:14px;margin:4px 0;">Sistem Informasi Kelas</p><p style="color:#8b949e;font-size:12px;">Kelompok 5 - ITB Vinus Bogor</p></div>""", unsafe_allow_html=True)
     with st.form("login_form"):
@@ -170,30 +200,10 @@ saldo=SALDO_AWAL+sum(x["jumlah"] if x["jenis"]=="Masuk" else -x["jumlah"] for x 
 absen_hari_ini=[x for x in st.session_state.absensi if x["tanggal"]==hari]; hadir_count=sum(1 for x in absen_hari_ini if x.get("status","Hadir")=="Hadir")
 udah_catat_absen=any(x["nama"]==st.session_state.nama for x in absen_hari_ini)
 udah_bayar_hari_ini=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari and x["jenis"]=="Masuk" and x.get("status") in ("Menunggu Verifikasi","Terverifikasi") for x in st.session_state.kas)
-render_header(hari, role_info); page=st.session_state.page
+render_header(role_info); page=st.session_state.page
 
 if page=="beranda":
-    st.markdown('<div class="top6">', unsafe_allow_html=True)
-    c1,c2,c3,c4,c5,c6=st.columns(6)
-    with c1:
-        st.markdown("""<div style="background:#d9534f;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📋</div><div style="font-size:9px;font-weight:700;">ABSEN</div></div>""", unsafe_allow_html=True)
-        if st.button("📋", key="k_absen", use_container_width=True): st.session_state.page="absensi"; st.rerun()
-    with c2:
-        st.markdown("""<div style="background:#c7922e;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">💰</div><div style="font-size:9px;font-weight:700;">KAS</div></div>""", unsafe_allow_html=True)
-        if st.button("💰", key="k_kas", use_container_width=True): st.session_state.page="kas"; st.rerun()
-    with c3:
-        st.markdown("""<div style="background:#6e66d6;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📅</div><div style="font-size:9px;font-weight:700;">JADWAL</div></div>""", unsafe_allow_html=True)
-        if st.button("📅", key="k_jadwal", use_container_width=True): st.session_state.page="jadwal"; st.rerun()
-    with c4:
-        st.markdown("""<div style="background:#1d7874;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📚</div><div style="font-size:9px;font-weight:700;">MATKUL</div></div>""", unsafe_allow_html=True)
-        if st.button("📚", key="k_matkul", use_container_width=True): st.session_state.page="matkul"; st.rerun()
-    with c5:
-        st.markdown("""<div style="background:#1e6bff;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📢</div><div style="font-size:9px;font-weight:700;">PENGUM.</div></div>""", unsafe_allow_html=True)
-        if st.button("📢", key="k_peng", use_container_width=True): st.session_state.page="pengumuman"; st.rerun()
-    with c6:
-        st.markdown("""<div style="background:#6b7280;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">👤</div><div style="font-size:9px;font-weight:700;">SANDI</div></div>""", unsafe_allow_html=True)
-        if st.button("👤", key="k_sandi", use_container_width=True): st.session_state.page="sandi"; st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
+    render_top_6()
     st.markdown(f"""<div class="sikelas-info">📅 {hari} | {KAMPUS_ALAMAT}</div>""", unsafe_allow_html=True)
     st.markdown("### Aktivitas Kelas")
     persen_hadir=round(hadir_count/len(NAMA)*100) if len(NAMA) else 0
@@ -254,7 +264,8 @@ elif page=="absensi":
         if n in status_map:
             a=status_map[n]; data_tabel.append({"Tanggal":hari,"Nama":n,"Status":a.get("status","Hadir"),"Jam":a.get("jam","-"),"Jarak (Km)":a.get("jarak_km","-"),"Keterangan":a.get("keterangan","-")})
         else: data_tabel.append({"Tanggal":hari,"Nama":n,"Status":"❌ Belum Absen","Jam":"-","Jarak (Km)":"-","Keterangan":"-"})
-    df_tabel=pd.DataFrame(data_tabel); c1,c2,c3,c4=st.columns(4); c1.metric("✅ Hadir", sum(1 for x in data_tabel if x["Status"]=="Hadir")); c2.metric("📝 Izin", sum(1 for x in data_tabel if x["Status"]=="Izin")); c3.metric("⚠️ Alfa", sum(1 for x in data_tabel if x["Status"]=="Alfa")); c4.metric("❌ Belum", sum(1 for x in data_tabel if "Belum Absen" in x["Status"])); st.dataframe(df_tabel, use_container_width=True, hide_index=True); st.download_button("⬇️ Unduh CSV", df_tabel.to_csv(index=False).encode("utf-8"), f"absen_{hari}.csv", "text/csv", use_container_width=True)
+    c1,c2,c3,c4=st.columns(4); c1.metric("✅ Hadir", sum(1 for x in data_tabel if x["Status"]=="Hadir")); c2.metric("📝 Izin", sum(1 for x in data_tabel if x["Status"]=="Izin")); c3.metric("⚠️ Alfa", sum(1 for x in data_tabel if x["Status"]=="Alfa")); c4.metric("❌ Belum", sum(1 for x in data_tabel if "Belum Absen" in x["Status"]))
+    st.markdown(tabel_html_absen(data_tabel), unsafe_allow_html=True)
 
 elif page=="kas":
     st.markdown("### 💰 Kas Kelas"); k1,k2=st.columns(2); k1.metric("Saldo", format_rp(saldo)); k2.metric("Menunggu", str(len(kas_pending)))
@@ -280,17 +291,20 @@ elif page=="kas":
                 jumlah_k=st.number_input("Nominal Keluar (Rp)", min_value=500, step=500, value=10000); ket_k=st.text_input("Keperluan", placeholder="Fotokopi, spidol"); simpan_k=st.form_submit_button("Simpan", use_container_width=True)
             if simpan_k:
                 st.session_state.kas.append({"tanggal":hari,"minggu":minggu_key(hari),"nama":st.session_state.nama,"jenis":"Keluar","jumlah":int(jumlah_k),"ket":ket_k.strip() or "Pengeluaran","status":"Terverifikasi"}); kirim_ke_sheet({"tanggal":hari,"nama":st.session_state.nama,"jenis":"Keluar","jumlah":int(jumlah_k),"ket":ket_k.strip() or "Pengeluaran","status":"Terverifikasi"},"KAS"); st.success("Tersimpan!"); st.rerun()
-    st.divider(); st.markdown("### 📋 Tabel Kas")
+    st.divider(); st.markdown("### 📋 Tabel Kas - Siapa Udah Bayar / Belum")
+    st.caption(f"Tanggal: {hari}")
     data_kas_tabel=[]; kas_hari_ini=[x for x in st.session_state.kas if x["tanggal"]==hari and x["jenis"]=="Masuk"]; kas_map={x["nama"]:x for x in kas_hari_ini}
     for n in NAMA:
         if n in kas_map:
             k=kas_map[n]; data_kas_tabel.append({"Tanggal":hari,"Nama":n,"Status":f"✅ Udah Bayar - {k.get('status','')}","Jumlah":k["jumlah"],"Keterangan":k.get("ket","")})
         else: data_kas_tabel.append({"Tanggal":hari,"Nama":n,"Status":"❌ Belum Bayar","Jumlah":"-","Keterangan":"-"})
-    st.dataframe(pd.DataFrame(data_kas_tabel), use_container_width=True, hide_index=True)
+    st.markdown(tabel_html_kas(data_kas_tabel), unsafe_allow_html=True)
+    st.markdown("#### 📜 Riwayat Transaksi")
     if st.session_state.kas:
         for idx,row in enumerate(reversed(st.session_state.kas)):
             real_idx=len(st.session_state.kas)-1-idx; tanda="+" if row["jenis"]=="Masuk" else "-"; st.write(f"**{row['nama']}** ({row['tanggal']}) — {tanda}{format_rp(row['jumlah'])} · {row['ket']} · `{row.get('status','')}`")
             if role=="bendahara" and st.button("🗑️", key=f"del_kas_{real_idx}"): st.session_state.kas.pop(real_idx); st.rerun()
+    else: st.caption("Belum ada transaksi.")
 
 elif page=="jadwal":
     st.markdown("### 📅 Jadwal Kuliah"); st.markdown("**KAMIS — Online / Zoom**"); st.dataframe(pd.DataFrame(JADWAL_KAMIS), use_container_width=True, hide_index=True); st.markdown("**SABTU — Offline di Kampus**"); st.dataframe(pd.DataFrame(JADWAL_SABTU), use_container_width=True, hide_index=True)
@@ -330,5 +344,5 @@ elif page=="sandi":
     if st.button("🚪 Logout", use_container_width=True, type="primary"):
         st.session_state.login=False; st.session_state.nama=""; st.session_state.page="beranda"; st.rerun()
 
-# BOTTOM NAV TIKTOK - LANGSUNG NEMPEL, GAK PERLU SCROLL!
+# BOTTOM NAV - NEMPEL KAYAK TIKTOK, DI SEMUA HALAMAN!
 render_bottom_nav()
