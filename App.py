@@ -3,7 +3,6 @@ import hashlib
 import math
 import time
 from datetime import datetime
-
 import pandas as pd
 import streamlit as st
 
@@ -13,9 +12,35 @@ except ImportError:
     def streamlit_geolocation():
         return None
 
+# === BARU: SAMBUNGAN KE SHEET - JANGAN DIHAPUS ===
+SHEET_ID = "15syahA4bBaqaX4OGStZKhtattuHfFDNSPstieHyMX24"
+
+@st.cache_data(ttl=30)
+def load_sheet(sheet_name):
+    try:
+        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={sheet_name}"
+        df = pd.read_csv(url)
+        return df
+    except:
+        return pd.DataFrame()
+
+# Coba baca USERS dari Sheet, kalo gagal pake data lama biar app gak error
+try:
+    _df_users = load_sheet("USERS")
+    if not _df_users.empty and 'Nama' in _df_users.columns:
+        NAMA_SHEET = _df_users['Nama'].astype(str).str.strip().str.upper().tolist()
+        PASS_SHEET = dict(zip(_df_users['Nama'].astype(str).str.strip().str.upper(), _df_users['Sandi'].astype(str)))
+        ROLE_SHEET = dict(zip(_df_users['Nama'].astype(str).str.strip().str.upper(), _df_users['Role'].astype(str).str.lower()))
+    else:
+        raise Exception("Sheet kosong")
+except:
+    NAMA_SHEET = None
+    PASS_SHEET = None
+    ROLE_SHEET = None
+# === SAMPAI SINI TAMBAHANNYA ===
+
 SALDO_AWAL = 150_000
 RADIUS_KAMPUS_KM = 1.0
-
 KAMPUS_LAT = -6.575883
 KAMPUS_LON = 106.650615
 KAMPUS_ALAMAT = "Jl. Raya Leuwiliang-Cibungbulang, Cemplang, Cibungbulang, Bogor 16630"
@@ -35,10 +60,29 @@ NAMA = [
     "SATRIA ALFARIZA",
     "SITI ZAHROTUNNAJIAH",
 ]
+# Kalo Sheet udah ada, pake NAMA dari Sheet!
+if NAMA_SHEET:
+    # Tambahin Admin kalo ada di Sheet, tapi jangan duplikat
+    for n in NAMA_SHEET:
+        if n not in NAMA and n != "ADMIN":
+            NAMA.append(n)
 
 ROLE_DEFAULT = {n: "siswa" for n in NAMA}
 ROLE_DEFAULT["FITRA RAMDAN"] = "ketua"
 ROLE_DEFAULT["SITI ZAHROTUNNAJIAH"] = "bendahara"
+# Role dari Sheet menang!
+if ROLE_SHEET:
+    for k, v in ROLE_SHEET.items():
+        if v == "admin":
+            # Admin di Sheet = Ketua/Bendahara di app, biar bisa atur
+            if k == "FITRA RAMDAN":
+                ROLE_DEFAULT[k] = "ketua"
+            elif k == "SITI ZAHROTUNNAJIAH":
+                ROLE_DEFAULT[k] = "bendahara"
+            else:
+                ROLE_DEFAULT[k] = "siswa"
+        else:
+            ROLE_DEFAULT[k] = v
 
 ROLE_META = {
     "ketua": {"label": "Ketua Kelas", "badge": "👑 Ketua", "color": "#f59e0b"},
@@ -61,6 +105,10 @@ PASSWORD_AWAL_DEFAULT = {
     "SATRIA ALFARIZA": "satria123",
     "SITI ZAHROTUNNAJIAH": "kas555",
 }
+# Password dari Sheet menang! Jadi kalo lu ubah sandi di Sheet, app ikut berubah!
+if PASS_SHEET:
+    for k, v in PASS_SHEET.items():
+        PASSWORD_AWAL_DEFAULT[k] = v
 
 JADWAL_KAMIS = [
     {"Hari": "KAMIS", "Jam": "16.00 - 17.00", "Matkul": "Agama", "Dosen": "Dr. Arsyad", "Ruang": "Gabungan / Zoom"},
@@ -312,7 +360,6 @@ if page == "beranda":
     with c2:
         render_menu_card("tile-gold", "💰", "BAYAR KAS", "Iuran Kelas", "kas", "m_kas")
         render_menu_card("tile-teal", "📚", "SIMPAN MATKUL", "Catatan & File", "matkul", "m_matkul")
-    # --- TOMBOL PROFIL & LOGOUT - PENGGANTI BOTTOM NAV ---
     st.markdown("")
     if st.button("👤 Profil & Ganti Sandi", use_container_width=True):
         st.session_state.page = "sandi"
@@ -323,7 +370,6 @@ if page == "beranda":
         st.session_state.page = "beranda"
         st.rerun()
     st.markdown("### Aktivitas Kelas")
-    # --- CARD CANTIK, GAK KE POTONG LAGI ---
     persen_hadir = round(hadir_count/len(NAMA)*100) if len(NAMA) else 0
     st.markdown(f"""
     <div style="display:flex;gap:10px;margin-bottom:12px;">
