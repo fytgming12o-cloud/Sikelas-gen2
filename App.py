@@ -119,45 +119,47 @@ def init_state()->None:
 def inject_css()->None:
     st.markdown("""<style>
     [data-testid="stHeader"]{display:none !important;}
-    /* KUNCI BIAR GAK GESER KE KANAN-KIRI! */
     html, body {overflow-x:hidden !important;max-width:100vw !important;}
     .block-container{max-width:480px !important;padding:10px 14px 100px 14px !important;overflow-x:hidden !important;}
-    [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:6px !important;max-width:100% !important;}
-    .sikelas-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;max-width:100% !important;}
+    [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:4px !important;max-width:100% !important;}
+    [data-testid="stHorizontalBlock"] > div{flex:1 !important;min-width:0 !important;}
+    .sikelas-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
     .sikelas-top-title{font-size:26px;font-weight:800;line-height:1;}
     .sikelas-top-sub{color:#9aa4b2;font-size:11px;}
     .sikelas-halo{font-size:12px;color:#fff;background:#242933;padding:6px 10px;border-radius:999px;white-space:nowrap;}
     .sikelas-info{background:linear-gradient(90deg,#175c7a,#1b8098);color:#fff;font-size:12px;border-radius:12px;padding:10px 12px;margin-top:10px;}
-    /* BOTTOM NAV - DI TENGAH, PAS 480px, GAK KELEBARAN! */
+    /* ATAS 6 - TOMBOLNYA LANGSUNG WARNA, GAK ADA KOTAK PUTIH LAGI! */
+    div[data-key="top6"] [data-testid="stHorizontalBlock"] > div:nth-child(1) button{background:#d9534f !important;}
+    div[data-key="top6"] [data-testid="stHorizontalBlock"] > div:nth-child(2) button{background:#c7922e !important;}
+    div[data-key="top6"] [data-testid="stHorizontalBlock"] > div:nth-child(3) button{background:#6e66d6 !important;}
+    div[data-key="top6"] [data-testid="stHorizontalBlock"] > div:nth-child(4) button{background:#1d7874 !important;}
+    div[data-key="top6"] [data-testid="stHorizontalBlock"] > div:nth-child(5) button{background:#1e6bff !important;}
+    div[data-key="top6"] [data-testid="stHorizontalBlock"] > div:nth-child(6) button{background:#6b7280 !important;}
+    div[data-key="top6"] button{color:#fff !important;border:none !important;border-radius:12px !important;height:56px !important;min-height:56px !important;font-size:10px !important;font-weight:700 !important;white-space:pre-line !important;line-height:1.2 !important;padding:4px 0 !important;}
+    /* BOTTOM NAV - DI TENGAH, PAS 480px, 5 TOMBOL MUAT SEMUA! */
     div[data-testid="stVerticalBlockBorderWrapper"]:has(div[data-key="nav_bawah"]){position:fixed !important;bottom:0 !important;left:50% !important;transform:translateX(-50%) !important;width:100% !important;max-width:480px !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.2) !important;padding:6px 8px 12px 8px !important;z-index:999999 !important;box-sizing:border-box !important;}
-    div[data-key="nav_bawah"] button{background:transparent !important;border:none !important;color:#fff !important;font-size:22px !important;height:38px !important;}
-    div[data-key="top6"] button{background:transparent !important;border:none !important;color:transparent !important;height:16px !important;min-height:16px !important;padding:0 !important;}
+    div[data-key="nav_bawah"] button{background:transparent !important;border:none !important;color:#fff !important;font-size:22px !important;height:38px !important;min-height:38px !important;}
     </style>""", unsafe_allow_html=True)
 
 def render_header(role_info:dict)->None:
     st.markdown(f"""<div class="sikelas-top"><div><div class="sikelas-top-title">🎓 SIKELAS</div><div class="sikelas-top-sub">Sistem Informasi Kelas</div></div><div class="sikelas-halo">Halo, {st.session_state.nama.split()[0]} {role_info['badge']}</div></div>""", unsafe_allow_html=True)
 
 def render_top_6():
+    # CUMA TOMBOL DOANG - GAK ADA MARKDOWN + BUTTON DOBEL!
     with st.container(key="top6"):
         c1,c2,c3,c4,c5,c6 = st.columns(6)
         with c1:
-            st.markdown("""<div style="background:#d9534f;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📋</div><div style="font-size:9px;font-weight:700;">ABSEN</div></div>""", unsafe_allow_html=True)
-            if st.button(" ", key="top_absen", use_container_width=True): st.session_state.page="absensi"; st.rerun()
+            if st.button("📋\nABSEN", key="top_absen", use_container_width=True): st.session_state.page="absensi"; st.rerun()
         with c2:
-            st.markdown("""<div style="background:#c7922e;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">💰</div><div style="font-size:9px;font-weight:700;">KAS</div></div>""", unsafe_allow_html=True)
-            if st.button(" ", key="top_kas", use_container_width=True): st.session_state.page="kas"; st.rerun()
+            if st.button("💰\nKAS", key="top_kas", use_container_width=True): st.session_state.page="kas"; st.rerun()
         with c3:
-            st.markdown("""<div style="background:#6e66d6;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📅</div><div style="font-size:9px;font-weight:700;">JADWAL</div></div>""", unsafe_allow_html=True)
-            if st.button(" ", key="top_jadwal", use_container_width=True): st.session_state.page="jadwal"; st.rerun()
+            if st.button("📅\nJADWAL", key="top_jadwal", use_container_width=True): st.session_state.page="jadwal"; st.rerun()
         with c4:
-            st.markdown("""<div style="background:#1d7874;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📚</div><div style="font-size:9px;font-weight:700;">MATKUL</div></div>""", unsafe_allow_html=True)
-            if st.button(" ", key="top_matkul", use_container_width=True): st.session_state.page="matkul"; st.rerun()
+            if st.button("📚\nMATKUL", key="top_matkul", use_container_width=True): st.session_state.page="matkul"; st.rerun()
         with c5:
-            st.markdown("""<div style="background:#1e6bff;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">📢</div><div style="font-size:9px;font-weight:700;">PENGUM.</div></div>""", unsafe_allow_html=True)
-            if st.button(" ", key="top_peng", use_container_width=True): st.session_state.page="pengumuman"; st.rerun()
+            if st.button("📢\nPENGUM.", key="top_peng", use_container_width=True): st.session_state.page="pengumuman"; st.rerun()
         with c6:
-            st.markdown("""<div style="background:#6b7280;border-radius:12px;padding:10px 0 6px 0;text-align:center;color:#fff;"><div style="font-size:20px;">👤</div><div style="font-size:9px;font-weight:700;">SANDI</div></div>""", unsafe_allow_html=True)
-            if st.button(" ", key="top_sandi", use_container_width=True): st.session_state.page="sandi"; st.rerun()
+            if st.button("👤\nSANDI", key="top_sandi", use_container_width=True): st.session_state.page="sandi"; st.rerun()
 
 def render_bottom_nav():
     with st.container(key="nav_bawah"):
