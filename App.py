@@ -15,7 +15,7 @@ except ImportError:
 
 SHEET_ID = "15syahA4bBaqaX4OGStZKhtattuHfFDNSPstieHyMX24"
 FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
-APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyjLmmq1WGFmBEUerUa-lFc5rvFxNQ2TRp7T1Kb68XiTWdT4zQnfO1HA3TXImFHM8Voew/exec"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxVfd0_QCyljG5jaUqRAueDw8EnM65RuW-LuMOQLc-o49Hq_Bl6ifbQZjD1U3rBnRCP_w/exec"
 
 def kirim_ke_sheet(data_dict, sheet_tujuan):
     try:
@@ -60,7 +60,7 @@ except:
     ROLE_SHEET = None
 
 SALDO_AWAL = 150_000
-RADIUS_KAMPUS_KM = 1.0
+RADIUS_KAMPUS_KM = 100.0
 KAMPUS_LAT = -6.575883
 KAMPUS_LON = 106.650615
 KAMPUS_ALAMAT = "Jl. Raya Leuwiliang-Cibungbulang, Cemplang, Cibungbulang, Bogor 16630"
