@@ -119,17 +119,18 @@ def init_state()->None:
 def inject_css()->None:
     st.markdown("""<style>
     [data-testid="stHeader"]{display:none !important;}
-    .block-container{max-width:480px !important;padding:10px 14px 100px 14px !important;}
-    [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:6px !important;}
-    .sikelas-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+    /* KUNCI BIAR GAK GESER KE KANAN-KIRI! */
+    html, body {overflow-x:hidden !important;max-width:100vw !important;}
+    .block-container{max-width:480px !important;padding:10px 14px 100px 14px !important;overflow-x:hidden !important;}
+    [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:6px !important;max-width:100% !important;}
+    .sikelas-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;max-width:100% !important;}
     .sikelas-top-title{font-size:26px;font-weight:800;line-height:1;}
     .sikelas-top-sub{color:#9aa4b2;font-size:11px;}
     .sikelas-halo{font-size:12px;color:#fff;background:#242933;padding:6px 10px;border-radius:999px;white-space:nowrap;}
     .sikelas-info{background:linear-gradient(90deg,#175c7a,#1b8098);color:#fff;font-size:12px;border-radius:12px;padding:10px 12px;margin-top:10px;}
-    /* BOTTOM NAV - PAKE KEY, GAK KETUKER, GAK RELOAD! */
-    div[data-testid="stVerticalBlockBorderWrapper"]:has(div[data-key="nav_bawah"]){position:fixed !important;bottom:0 !important;left:0 !important;right:0 !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.2) !important;padding:6px 8px 12px 8px !important;z-index:999999 !important;}
+    /* BOTTOM NAV - DI TENGAH, PAS 480px, GAK KELEBARAN! */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(div[data-key="nav_bawah"]){position:fixed !important;bottom:0 !important;left:50% !important;transform:translateX(-50%) !important;width:100% !important;max-width:480px !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.2) !important;padding:6px 8px 12px 8px !important;z-index:999999 !important;box-sizing:border-box !important;}
     div[data-key="nav_bawah"] button{background:transparent !important;border:none !important;color:#fff !important;font-size:22px !important;height:38px !important;}
-    /* TOMBOL ATAS KECIL - BIAR GAK DOBEL GEDE */
     div[data-key="top6"] button{background:transparent !important;border:none !important;color:transparent !important;height:16px !important;min-height:16px !important;padding:0 !important;}
     </style>""", unsafe_allow_html=True)
 
@@ -137,7 +138,6 @@ def render_header(role_info:dict)->None:
     st.markdown(f"""<div class="sikelas-top"><div><div class="sikelas-top-title">🎓 SIKELAS</div><div class="sikelas-top-sub">Sistem Informasi Kelas</div></div><div class="sikelas-halo">Halo, {st.session_state.nama.split()[0]} {role_info['badge']}</div></div>""", unsafe_allow_html=True)
 
 def render_top_6():
-    # SEMUA LINK PAKE BUTTON - GAK PAKE <a href> LAGI! BIAR GAK LOGOUT!
     with st.container(key="top6"):
         c1,c2,c3,c4,c5,c6 = st.columns(6)
         with c1:
@@ -160,7 +160,6 @@ def render_top_6():
             if st.button(" ", key="top_sandi", use_container_width=True): st.session_state.page="sandi"; st.rerun()
 
 def render_bottom_nav():
-    # BOTTOM NAV PAKE BUTTON - GAK PAKE LINK! BIAR GAK LOGOUT!
     with st.container(key="nav_bawah"):
         b1,b2,b3,b4,b5 = st.columns(5)
         with b1:
@@ -361,5 +360,4 @@ elif page=="sandi":
     if st.button("🚪 Logout", use_container_width=True, type="primary"):
         st.session_state.login=False; st.session_state.nama=""; st.session_state.page="beranda"; st.session_state.show_welcome=False; st.session_state.ROLES=dict(ROLE_DEFAULT); st.query_params.clear(); st.rerun()
 
-# LINK SEMUANYA - BOTTOM NAV NEMPEL KAYAK TIKTOK!
 render_bottom_nav()
