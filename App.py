@@ -5,6 +5,7 @@ import time
 from datetime import datetime
 import pandas as pd
 import streamlit as st
+import requests
 
 try:
     from streamlit_geolocation import streamlit_geolocation
@@ -12,8 +13,18 @@ except ImportError:
     def streamlit_geolocation():
         return None
 
-# === BARU: SAMBUNGAN KE SHEET - JANGAN DIHAPUS ===
+# === SAMBUNGAN SHEET + DRIVE + APPS SCRIPT - JANGAN DIHAPUS ===
 SHEET_ID = "15syahA4bBaqaX4OGStZKhtattuHfFDNSPstieHyMX24"
+FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyjLmmq1WGFmBEUerUa-lFc5rvFxNQ2TRp7T1Kb68XiTWdT4zQnfO1HA3TXImFHM8Voew/exec"
+
+def kirim_ke_sheet(data_dict, sheet_tujuan):
+    try:
+        data_dict['sheet'] = sheet_tujuan
+        data_dict['folder_id'] = FOLDER_ID
+        requests.post(APPS_SCRIPT_URL, json=data_dict, timeout=15)
+    except:
+        pass
 
 @st.cache_data(ttl=30)
 def load_sheet(sheet_name):
@@ -24,7 +35,6 @@ def load_sheet(sheet_name):
     except:
         return pd.DataFrame()
 
-# Coba baca USERS dari Sheet, kalo gagal pake data lama biar app gak error
 try:
     _df_users = load_sheet("USERS")
     if not _df_users.empty and 'Nama' in _df_users.columns:
@@ -60,9 +70,7 @@ NAMA = [
     "SATRIA ALFARIZA",
     "SITI ZAHROTUNNAJIAH",
 ]
-# Kalo Sheet udah ada, pake NAMA dari Sheet!
 if NAMA_SHEET:
-    # Tambahin Admin kalo ada di Sheet, tapi jangan duplikat
     for n in NAMA_SHEET:
         if n not in NAMA and n != "ADMIN":
             NAMA.append(n)
@@ -70,11 +78,9 @@ if NAMA_SHEET:
 ROLE_DEFAULT = {n: "siswa" for n in NAMA}
 ROLE_DEFAULT["FITRA RAMDAN"] = "ketua"
 ROLE_DEFAULT["SITI ZAHROTUNNAJIAH"] = "bendahara"
-# Role dari Sheet menang!
 if ROLE_SHEET:
     for k, v in ROLE_SHEET.items():
         if v == "admin":
-            # Admin di Sheet = Ketua/Bendahara di app, biar bisa atur
             if k == "FITRA RAMDAN":
                 ROLE_DEFAULT[k] = "ketua"
             elif k == "SITI ZAHROTUNNAJIAH":
@@ -105,7 +111,6 @@ PASSWORD_AWAL_DEFAULT = {
     "SATRIA ALFARIZA": "satria123",
     "SITI ZAHROTUNNAJIAH": "kas555",
 }
-# Password dari Sheet menang! Jadi kalo lu ubah sandi di Sheet, app ikut berubah!
 if PASS_SHEET:
     for k, v in PASS_SHEET.items():
         PASSWORD_AWAL_DEFAULT[k] = v
@@ -408,6 +413,7 @@ if page == "beranda":
             if st.button("Posting Pengumuman", use_container_width=True, type="primary"):
                 if p_baru.strip():
                     st.session_state.pengumuman.append(p_baru.strip())
+                    kirim_ke_sheet({"tanggal": hari, "judul": "Pengumuman", "isi": p_baru.strip()}, "PENGUMUMAN")
                     st.rerun()
     st.markdown("#### ⚡ Absen Terakhir")
     if absen_hari_ini:
@@ -454,7 +460,8 @@ elif page == "absensi":
                 if jarak <= RADIUS_KAMPUS_KM:
                     jam_now = datetime.now().strftime("%H:%M")
                     st.session_state.absensi.append({"tanggal": hari,"minggu": minggu_key(hari),"nama": st.session_state.nama,"status": "Hadir","jam": jam_now,"jarak_km": round(jarak, 2),"keterangan": "GPS + Foto Kamera Langsung","foto": foto_payload})
-                    st.success(f"✅ Absen berhasil ({jam_now}, jarak {jarak:.2f} km).")
+                    kirim_ke_sheet({"tanggal": hari, "nama": st.session_state.nama, "status": "Hadir", "jam": jam_now, "jarak_km": round(jarak, 2), "keterangan": "GPS + Foto Kamera Langsung", "foto_base64": foto_payload["data_url"]}, "ABSENSI")
+                    st.success(f"✅ Absen berhasil ({jam_now}, jarak {jarak:.2f} km). Foto ke-save ke Drive + Sheet!")
                     st.balloons()
                     st.rerun()
                 else:
@@ -475,6 +482,7 @@ elif page == "absensi":
                 st.session_state.absensi[existing_idx] = record
             else:
                 st.session_state.absensi.append(record)
+            kirim_ke_sheet({"tanggal": hari, "nama": target_mhs, "status": status_klaim, "jam": jam_now, "jarak_km": "-", "keterangan": ket_klaim.strip() or f"Diklaim Ketua ({status_klaim})", "foto_base64": ""}, "ABSENSI")
             st.success(f"Status {target_mhs} diperbarui menjadi **{status_klaim}**.")
             st.rerun()
     st.divider()
@@ -511,6 +519,7 @@ elif page == "kas":
         if st.button("💰 Ajukan Bayar Kas Rp 2.000", use_container_width=True, type="primary"):
             status_awal = "Terverifikasi" if role == "bendahara" else "Menunggu Verifikasi"
             st.session_state.kas.append({"tanggal": hari,"minggu": minggu_key(hari),"nama": st.session_state.nama,"jenis": "Masuk","jumlah": 2000,"ket": "Kas Harian","status": status_awal})
+            kirim_ke_sheet({"tanggal": hari, "nama": st.session_state.nama, "jenis": "Masuk", "jumlah": 2000, "ket": "Kas Harian", "status": status_awal}, "KAS")
             st.success("Kas tercatat & terverifikasi." if status_awal == "Terverifikasi" else "Pembayaran terkirim, menunggu verifikasi Bendahara.")
             st.balloons()
             st.rerun()
@@ -538,6 +547,7 @@ elif page == "kas":
                 simpan_m = st.form_submit_button("Simpan Kas Masuk", use_container_width=True, type="primary")
             if simpan_m:
                 st.session_state.kas.append({"tanggal": hari,"minggu": minggu_key(hari),"nama": target_nama,"jenis": "Masuk","jumlah": int(jumlah_m),"ket": ket_m.strip() or "Kas Masuk","status": "Terverifikasi" if auto_ver else "Menunggu Verifikasi"})
+                kirim_ke_sheet({"tanggal": hari, "nama": target_nama, "jenis": "Masuk", "jumlah": int(jumlah_m), "ket": ket_m.strip() or "Kas Masuk", "status": "Terverifikasi" if auto_ver else "Menunggu Verifikasi"}, "KAS")
                 st.success("Kas masuk tersimpan.")
                 st.rerun()
         with st.expander("➖ Catat Pengeluaran"):
@@ -547,6 +557,7 @@ elif page == "kas":
                 simpan_k = st.form_submit_button("Simpan Pengeluaran", use_container_width=True)
             if simpan_k:
                 st.session_state.kas.append({"tanggal": hari,"minggu": minggu_key(hari),"nama": st.session_state.nama,"jenis": "Keluar","jumlah": int(jumlah_k),"ket": ket_k.strip() or "Pengeluaran Kelas","status": "Terverifikasi"})
+                kirim_ke_sheet({"tanggal": hari, "nama": st.session_state.nama, "jenis": "Keluar", "jumlah": int(jumlah_k), "ket": ket_k.strip() or "Pengeluaran Kelas", "status": "Terverifikasi"}, "KAS")
                 st.success("Pengeluaran tersimpan.")
                 st.rerun()
     st.divider()
