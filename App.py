@@ -26,9 +26,9 @@ def kirim_ke_sheet(data_dict, sheet_tujuan):
         pass
 
 def load_sheet_fresh(sheet_name):
-    # INI KUNCINYA! TANPA CACHE! JADI SELALU BACA SHEET TERBARU!
+    # Baca Sheet TANPA CACHE! Selalu ambil yang terbaru!
     try:
-        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={sheet_name}&t={int(time.time())}"
+        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={sheet_name}"
         df = pd.read_csv(url)
         return df
     except:
@@ -37,8 +37,20 @@ def load_sheet_fresh(sheet_name):
 def normal_nama(s):
     return " ".join(str(s).strip().upper().split())
 
+def bersihin_sandi(raw):
+    # Fix sandi angka: 191006.0 -> 191006, " 191006 " -> "191006"
+    try:
+        if isinstance(raw, float):
+            return str(int(raw))
+        s = str(raw).strip()
+        if s.endswith(".0"):
+            s = s[:-2]
+        return s
+    except:
+        return str(raw).strip()
+
 def load_users_fresh():
-    # Baca USERS langsung, tanpa cache, tiap kali login!
+    # CUMA DARI SHEET! Gak ada cadangan!
     df = load_sheet_fresh("USERS")
     users = {}
     roles = {}
@@ -46,7 +58,7 @@ def load_users_fresh():
         for _, r in df.iterrows():
             n = normal_nama(r.get("Nama",""))
             if n and n != "NAN":
-                users[n] = str(r.get("Sandi","")).strip()
+                users[n] = bersihin_sandi(r.get("Sandi",""))
                 roles[n] = str(r.get("Role","siswa")).strip().lower()
     return users, roles
 
@@ -159,7 +171,7 @@ if not st.session_state.login:
         sandi = st.text_input("Sandi", placeholder="Masukkan Sandi", type="password")
         submit = st.form_submit_button("MASUK", use_container_width=True, type="primary")
     if submit:
-        # Baca ulang Sheet pas tombol MASUK diklik! Jadi sandi baru langsung kebaca!
+        # Baca Sheet TERBARU pas klik MASUK! Jadi sandi baru langsung kepake!
         users_now, roles_now = load_users_fresh()
         nama_n = normal_nama(nama)
         sandi_n = sandi.strip()
@@ -405,6 +417,6 @@ elif page == "sandi":
         elif baru != baru2: st.error("Konfirmasi sandi baru tidak sama.")
         else:
             kirim_ke_sheet({"nama": nama_aktif, "sandi_baru": baru.strip()}, "UPDATE_SANDI")
-            st.success("Password berhasil diganti & ke-save ke Sheet USERS! Sekarang logout & login pake sandi BARU, langsung bisa! Gak perlu Reboot!")
+            st.success(f"Password berhasil diganti! Sekarang logout & login pake sandi BARU: {baru.strip()}! Sandi lama udah gak bisa lagi!")
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.login = False; st.session_state.nama = ""; st.session_state.page = "beranda"; st.rerun()
