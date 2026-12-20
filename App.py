@@ -26,10 +26,10 @@ def kirim_ke_sheet(data_dict, sheet_tujuan):
         pass
 
 def load_sheet_fresh(sheet_name):
-    # Baca Sheet TANPA CACHE! Selalu ambil yang terbaru!
     try:
         url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={sheet_name}"
         df = pd.read_csv(url)
+        df.columns = [str(c).strip().lower() for c in df.columns]
         return df
     except:
         return pd.DataFrame()
@@ -38,7 +38,6 @@ def normal_nama(s):
     return " ".join(str(s).strip().upper().split())
 
 def bersihin_sandi(raw):
-    # Fix sandi angka: 191006.0 -> 191006, " 191006 " -> "191006"
     try:
         if isinstance(raw, float):
             return str(int(raw))
@@ -50,22 +49,21 @@ def bersihin_sandi(raw):
         return str(raw).strip()
 
 def load_users_fresh():
-    # CUMA DARI SHEET! Gak ada cadangan!
     df = load_sheet_fresh("USERS")
     users = {}
     roles = {}
-    if not df.empty and 'Nama' in df.columns:
+    if not df.empty and 'nama' in df.columns:
         for _, r in df.iterrows():
-            n = normal_nama(r.get("Nama",""))
-            if n and n != "NAN":
-                users[n] = bersihin_sandi(r.get("Sandi",""))
-                roles[n] = str(r.get("Role","siswa")).strip().lower()
+            n = normal_nama(r.get("nama",""))
+            if n and n != "NAN" and n != "ADMIN":
+                users[n] = bersihin_sandi(r.get("sandi",""))
+                roles[n] = str(r.get("role","siswa")).strip().lower()
     return users, roles
 
 def load_pengumuman():
     df = load_sheet_fresh("PENGUMUMAN")
     if df.empty: return ["Selamat datang di SIKELAS Kelompok 5!"]
-    col = "Isi" if "Isi" in df.columns else df.columns[-1]
+    col = "isi" if "isi" in df.columns else df.columns[-1]
     vals = df[col].dropna().astype(str).tolist()
     return vals if vals else ["Selamat datang di SIKELAS Kelompok 5!"]
 
@@ -74,7 +72,8 @@ def load_absensi_dari_sheet():
     if df.empty: return []
     hasil = []
     for _, r in df.iterrows():
-        hasil.append({"tanggal": str(r.get("Tanggal","")), "minggu": minggu_key(str(r.get("Tanggal","01-01-2026"))) if str(r.get("Tanggal","")) else "", "nama": normal_nama(r.get("Nama","")), "status": str(r.get("Status","Hadir")), "jam": str(r.get("Jam","")), "jarak_km": str(r.get("Jarak_Km","")), "keterangan": str(r.get("Keterangan","")), "foto": None})
+        tgl = str(r.get("tanggal","")).strip()
+        hasil.append({"tanggal": tgl, "minggu": minggu_key(tgl) if tgl else "", "nama": normal_nama(r.get("nama","")), "status": str(r.get("status","Hadir")), "jam": str(r.get("jam","")), "jarak_km": str(r.get("jarak_km","")), "keterangan": str(r.get("keterangan","")), "foto": None})
     return hasil
 
 def load_kas_dari_sheet():
@@ -82,9 +81,13 @@ def load_kas_dari_sheet():
     if df.empty: return []
     hasil = []
     for _, r in df.iterrows():
-        try: jml = int(float(str(r.get("Jumlah",0)).replace(",","").replace("Rp","").strip()))
+        try: jml = int(float(str(r.get("jumlah",0)).replace(",","").replace("Rp","").strip()))
         except: jml = 0
-        hasil.append({"tanggal": str(r.get("Tanggal","")), "minggu": minggu_key(str(r.get("Tanggal","01-01-2026"))) if str(r.get("Tanggal","")) else "", "nama": normal_nama(r.get("Nama","")), "jenis": str(r.get("Jenis","Masuk")), "jumlah": jml, "ket": str(r.get("Ket","")), "status": str(r.get("Status","Terverifikasi"))})
+        tgl = str(r.get("tanggal","")).strip()
+        ket_val = r.get("keterangan", "")
+        if str(ket_val).strip() == "" or str(ket_val) == "nan":
+            ket_val = r.get("ket", "")
+        hasil.append({"tanggal": tgl, "minggu": minggu_key(tgl) if tgl else "", "nama": normal_nama(r.get("nama","")), "jenis": str(r.get("jenis","Masuk")), "jumlah": jml, "ket": str(ket_val), "status": str(r.get("status","Terverifikasi"))})
     return hasil
 
 USERS_FRESH, ROLES_FRESH = load_users_fresh()
@@ -94,19 +97,20 @@ RADIUS_KAMPUS_KM = 100.0
 KAMPUS_LAT = -6.575883
 KAMPUS_LON = 106.650615
 KAMPUS_ALAMAT = "Jl. Raya Leuwiliang-Cibungbulang, Cemplang, Cibungbulang, Bogor 16630"
+KODE_ABSEN_PATEN = "KELAS5"
 
-NAMA = ["ANDIKA RAMDONI","FITRA RAMDAN","GIRI SETIAWAN","HILYAH MASROFAH","ICA ZAHIRA FADLIKA","JAELANI","LAILA ZAHRA","MUHAMAD FAISAL AKBAR","MUHAMAD SYAHDAN MUZAQI","PUTRI ESA","RASYID SIDIQ","SATRIA ALFARIZA","SITI ZAHROTUNNAJIAH","SITI ZAHROTUNNAJIA"]
+# 13 ORANG KELOMPOK LU - SITI UDAH 1 DOANG!
+NAMA = ["ANDIKA RAMDONI","FITRA RAMDAN","GIRI SETIAWAN","HILYAH MASROFAH","ICA ZAHIRA FADLIKA","JAELANI","LAILA ZAHRA","MUHAMAD FAISAL AKBAR","MUHAMAD SYAHDAN MUZAQI","PUTRI ESA","RASYID SIDIQ","SATRIA ALFARIZA","SITI ZAHROTUNNAJIAH"]
 for n in USERS_FRESH.keys():
     if n not in NAMA: NAMA.append(n)
 
 ROLE_DEFAULT = {n: "siswa" for n in NAMA}
 ROLE_DEFAULT["FITRA RAMDAN"] = "ketua"
 ROLE_DEFAULT["SITI ZAHROTUNNAJIAH"] = "bendahara"
-ROLE_DEFAULT["SITI ZAHROTUNNAJIA"] = "bendahara"
 for k, v in ROLES_FRESH.items():
     if v == "admin":
         if k == "FITRA RAMDAN": ROLE_DEFAULT[k] = "ketua"
-        elif k in ["SITI ZAHROTUNNAJIAH","SITI ZAHROTUNNAJIA"]: ROLE_DEFAULT[k] = "bendahara"
+        elif k == "SITI ZAHROTUNNAJIAH": ROLE_DEFAULT[k] = "bendahara"
         else: ROLE_DEFAULT[k] = "siswa"
     else: ROLE_DEFAULT[k] = v
 
@@ -143,7 +147,7 @@ def encode_foto(uploaded_file) -> dict | None:
     return {"name": uploaded_file.name if hasattr(uploaded_file, "name") else "foto_kamera.jpg", "mime": mime, "data_url": f"data:{mime};base64,{b64}"}
 
 def init_state() -> None:
-    defaults = {"ROLES": dict(ROLE_DEFAULT),"kode_absen": "KELAS5","login": False,"nama": "","absensi": load_absensi_dari_sheet(),"kas": load_kas_dari_sheet(),"matkul_tersimpan": [{"pemilik": "FITRA RAMDAN","hari": "SABTU","jam": "08.00 - 09.00","matkul": "Dasar-Dasar Pemrograman","dosen": "Niko Sasvito, M.Kom.","ruang": "RUANG 4","catatan": "Latihan IDLE & enumerate","files": []}],"pengumuman": load_pengumuman(),"show_welcome": False,"page": "beranda"}
+    defaults = {"ROLES": dict(ROLE_DEFAULT),"kode_absen": KODE_ABSEN_PATEN,"login": False,"nama": "","absensi": load_absensi_dari_sheet(),"kas": load_kas_dari_sheet(),"matkul_tersimpan": [{"pemilik": "FITRA RAMDAN","hari": "SABTU","jam": "08.00 - 09.00","matkul": "Dasar-Dasar Pemrograman","dosen": "Niko Sasvito, M.Kom.","ruang": "RUANG 4","catatan": "Latihan IDLE & enumerate","files": []}],"pengumuman": load_pengumuman(),"show_welcome": False,"page": "beranda"}
     for k, v in defaults.items():
         if k not in st.session_state: st.session_state[k] = v
     st.session_state.ROLES["FITRA RAMDAN"] = "ketua"
@@ -171,7 +175,6 @@ if not st.session_state.login:
         sandi = st.text_input("Sandi", placeholder="Masukkan Sandi", type="password")
         submit = st.form_submit_button("MASUK", use_container_width=True, type="primary")
     if submit:
-        # Baca Sheet TERBARU pas klik MASUK! Jadi sandi baru langsung kepake!
         users_now, roles_now = load_users_fresh()
         nama_n = normal_nama(nama)
         sandi_n = sandi.strip()
@@ -183,7 +186,7 @@ if not st.session_state.login:
             st.session_state.page = "beranda"
             st.rerun()
         else:
-            st.error("Nama atau sandi salah. Cek Sheet USERS, sandi lu yang sekarang apa?")
+            st.error("Nama atau sandi salah. Cek Sheet USERS!")
     st.stop()
 
 role_info = deteksi_role(st.session_state.nama)
@@ -214,7 +217,7 @@ if page == "beranda":
         render_menu_card("tile-gold", "💰", "BAYAR KAS", "Iuran Kelas", "kas", "m_kas")
         render_menu_card("tile-teal", "📚", "SIMPAN MATKUL", "Catatan & File", "matkul", "m_matkul")
     st.markdown("")
-    if st.button("👤 Profil & Ganti Sandi", use_container_width=True):
+    if st.button("👤 Profil", use_container_width=True):
         st.session_state.page = "sandi"; st.rerun()
     if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
         st.session_state.absensi = load_absensi_dari_sheet()
@@ -240,10 +243,7 @@ if page == "beranda":
                 st.session_state.pengumuman.pop(idx); st.rerun()
     if role == "ketua":
         with st.expander("👑 Panel Ketua Kelas"):
-            kode_baru = st.text_input("Kode Absen Hari Ini", value=st.session_state.kode_absen)
-            if st.button("Simpan Kode Absen", use_container_width=True):
-                st.session_state.kode_absen = kode_baru.strip().upper() or "KELAS5"
-                st.success(f"Kode absen aktif: {st.session_state.kode_absen}")
+            st.caption(f"Kode Absen Aktif: **{KODE_ABSEN_PATEN}** (paten, gak usah diubah)")
             p_baru = st.text_input("Tambah Pengumuman Baru", placeholder="Contoh: Tugas Python dikumpul Sabtu")
             if st.button("Posting Pengumuman", use_container_width=True, type="primary"):
                 if p_baru.strip():
@@ -260,7 +260,7 @@ elif page == "absensi":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"; st.rerun()
     st.markdown("### ✅ Absen & Bukti Foto Kuliah")
-    if role == "ketua": st.caption(f"Kode aktif (Ketua): **{st.session_state.kode_absen}**")
+    st.caption(f"Kode Absen: **{KODE_ABSEN_PATEN}**")
     kode_input = st.text_input("Kode Absen", placeholder="Masukkan Kode Absen").strip().upper()
     st.markdown("📸 **Foto Selfie di Kampus (Wajib - Langsung Foto!)**")
     foto_file = st.camera_input("Ambil Foto Sekarang", help="Izinkan akses kamera, lalu foto selfie di kampus!")
@@ -270,11 +270,11 @@ elif page == "absensi":
     except: loc = None
     if udah_catat_absen:
         status_saya = next((x.get("status", "Hadir") for x in absen_hari_ini if x["nama"] == st.session_state.nama), "Hadir")
-        st.success(f"Status kehadiranmu hari ini: **{status_saya}** ✅")
+        st.success(f"Status kehadiranmu hari ini: **{status_saya}** ✅ - Udah permanen, gak perlu absen lagi!")
     else:
         if st.button("ABSEN DI SINI", use_container_width=True, type="primary"):
             foto_payload = encode_foto(foto_file)
-            if kode_input != st.session_state.kode_absen: st.error("❌ Kode salah! Tanya ke Ketua Kelas.")
+            if kode_input != KODE_ABSEN_PATEN: st.error(f"❌ Kode salah! Kode aktif: {KODE_ABSEN_PATEN}. Tanya ke Ketua Kelas.")
             elif foto_payload is None: st.warning("📸 Foto dulu pake kamera! Gak bisa absen tanpa foto selfie!")
             elif not loc or loc.get("latitude") is None or loc.get("longitude") is None: st.warning("Lokasi belum terbaca. Izinkan akses GPS lalu klik lagi.")
             else:
@@ -301,20 +301,33 @@ elif page == "absensi":
             else: st.session_state.absensi.append(record)
             kirim_ke_sheet({"tanggal": hari, "nama": target_mhs, "status": status_klaim, "jam": jam_now, "jarak_km": "-", "keterangan": ket_klaim.strip() or f"Diklaim Ketua ({status_klaim})", "foto_base64": ""}, "ABSENSI")
             st.success(f"Status {target_mhs} diperbarui menjadi **{status_klaim}**."); st.rerun()
+    # ===== TABEL ABSEN PERMANEN + TANGGAL =====
     st.divider()
-    st.markdown("**Rekap Kehadiran Hari Ini:**")
+    st.markdown("### 📋 Tabel Absensi Hari Ini - Permanen")
+    data_tabel = []
     status_map = {x["nama"]: x for x in absen_hari_ini}
-    if absen_hari_ini:
-        for a in absen_hari_ini:
-            st_label = a.get("status", "Hadir"); icon_st = "✅" if st_label == "Hadir" else ("📝" if st_label == "Izin" else "⚠️"); role_mhs = deteksi_role(a["nama"])["badge"]
-            st.markdown(f"{icon_st} **{a['nama']}** `{role_mhs}` — **{st_label}** ({a['jam']}) · {a.get('keterangan', '')}")
-            if a.get("foto"): st.markdown(f'<img src="{a["foto"]["data_url"]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:4px 0 10px 0;">', unsafe_allow_html=True)
-        df_export = pd.DataFrame([{k: v for k, v in x.items() if k != "foto"} for x in absen_hari_ini])
-        st.download_button("⬇️ Unduh CSV Absen", df_export.to_csv(index=False).encode("utf-8"), f"absen_{hari}.csv", "text/csv")
-    else: st.caption("Belum ada catatan absen hari ini.")
-    st.markdown("**Belum Tercatat:**")
     for n in NAMA:
-        if n not in status_map: st.write(f"❌ {n}")
+        if n in status_map:
+            a = status_map[n]
+            data_tabel.append({"Tanggal": hari, "Nama": n, "Status": a.get("status", "Hadir"), "Jam": a.get("jam", "-"), "Jarak (Km)": a.get("jarak_km", "-"), "Keterangan": a.get("keterangan", "-")})
+        else:
+            data_tabel.append({"Tanggal": hari, "Nama": n, "Status": "❌ Belum Absen", "Jam": "-", "Jarak (Km)": "-", "Keterangan": "-"})
+    df_tabel = pd.DataFrame(data_tabel)
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("✅ Hadir", sum(1 for x in data_tabel if x["Status"] == "Hadir"))
+    c2.metric("📝 Izin", sum(1 for x in data_tabel if x["Status"] == "Izin"))
+    c3.metric("⚠️ Alfa", sum(1 for x in data_tabel if x["Status"] == "Alfa"))
+    c4.metric("❌ Belum", sum(1 for x in data_tabel if "Belum Absen" in x["Status"]))
+    st.dataframe(df_tabel, use_container_width=True, hide_index=True)
+    st.download_button("⬇️ Unduh Tabel Absen Hari Ini (CSV)", df_tabel.to_csv(index=False).encode("utf-8"), f"absen_{hari}.csv", "text/csv", use_container_width=True)
+    st.markdown("**Foto Bukti:**")
+    ada_foto = False
+    for a in absen_hari_ini:
+        if a.get("foto"):
+            ada_foto = True
+            st.markdown(f"**{a['nama']}** — {a.get('status','Hadir')} ({a['jam']})")
+            st.markdown(f'<img src="{a["foto"]["data_url"]}" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:4px 0 10px 0;">', unsafe_allow_html=True)
+    if not ada_foto: st.caption("Belum ada foto bukti hari ini.")
 
 elif page == "kas":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
@@ -352,10 +365,24 @@ elif page == "kas":
                 st.session_state.kas.append({"tanggal": hari,"minggu": minggu_key(hari),"nama": st.session_state.nama,"jenis": "Keluar","jumlah": int(jumlah_k),"ket": ket_k.strip() or "Pengeluaran Kelas","status": "Terverifikasi"})
                 kirim_ke_sheet({"tanggal": hari, "nama": st.session_state.nama, "jenis": "Keluar", "jumlah": int(jumlah_k), "ket": ket_k.strip() or "Pengeluaran Kelas", "status": "Terverifikasi"}, "KAS")
                 st.success("Pengeluaran tersimpan."); st.rerun()
-    st.divider(); st.markdown("#### 📊 Rekapan Kas per Tanggal")
+    # ===== TABEL KAS PERMANEN + TANGGAL =====
+    st.divider()
+    st.markdown("### 📋 Tabel Kas - Permanen")
+    st.caption(f"Tanggal: {hari}")
     if kas_verif:
-        df_v = pd.DataFrame(kas_verif); df_v["masuk"] = df_v.apply(lambda r: r["jumlah"] if r["jenis"] == "Masuk" else 0, axis=1); df_v["keluar"] = df_v.apply(lambda r: r["jumlah"] if r["jenis"] == "Keluar" else 0, axis=1); rekap_tanggal = df_v.groupby("tanggal", as_index=False)[["masuk", "keluar"]].sum().sort_values("tanggal", ascending=False); rekap_tanggal["bersih"] = rekap_tanggal["masuk"] - rekap_tanggal["keluar"]; st.dataframe(rekap_tanggal, use_container_width=True, hide_index=True)
-    else: st.caption("Belum ada kas terverifikasi untuk direkap.")
+        df_v = pd.DataFrame(kas_verif); df_v["masuk"] = df_v.apply(lambda r: r["jumlah"] if r["jenis"] == "Masuk" else 0, axis=1); df_v["keluar"] = df_v.apply(lambda r: r["jumlah"] if r["jenis"] == "Keluar" else 0, axis=1); rekap_tanggal = df_v.groupby("tanggal", as_index=False)[["masuk", "keluar"]].sum().sort_values("tanggal", ascending=False); rekap_tanggal["bersih"] = rekap_tanggal["masuk"] - rekap_tanggal["keluar"]; rekap_tanggal.columns = ["Tanggal", "Total Masuk", "Total Keluar", "Bersih"]; st.dataframe(rekap_tanggal, use_container_width=True, hide_index=True)
+    else: st.caption("Belum ada kas terverifikasi.")
+    st.markdown("**Siapa Udah Bayar / Belum - Hari Ini**")
+    data_kas_tabel = []
+    kas_hari_ini = [x for x in st.session_state.kas if x["tanggal"] == hari and x["jenis"] == "Masuk"]
+    kas_map = {x["nama"]: x for x in kas_hari_ini}
+    for n in NAMA:
+        if n in kas_map:
+            k = kas_map[n]
+            data_kas_tabel.append({"Tanggal": hari, "Nama": n, "Status": f"✅ Udah Bayar - {k.get('status','')}", "Jumlah": k["jumlah"], "Keterangan": k.get("ket","")})
+        else:
+            data_kas_tabel.append({"Tanggal": hari, "Nama": n, "Status": "❌ Belum Bayar", "Jumlah": "-", "Keterangan": "-"})
+    st.dataframe(pd.DataFrame(data_kas_tabel), use_container_width=True, hide_index=True)
     st.markdown("#### 📜 Riwayat Transaksi")
     if st.session_state.kas:
         for idx, row in enumerate(reversed(st.session_state.kas)):
@@ -406,17 +433,7 @@ elif page == "matkul":
 elif page == "sandi":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"; st.rerun()
-    st.markdown("### 👤 Profil & Password"); st.write(f"Nama: **{st.session_state.nama}**"); st.write(f"Role: **{role_info['badge']} ({role_info['label']})**")
-    with st.form("ganti_sandi_form"):
-        lama = st.text_input("Sandi Lama", type="password"); baru = st.text_input("Sandi Baru", type="password"); baru2 = st.text_input("Ulangi Sandi Baru", type="password"); simpan = st.form_submit_button("Simpan Password Baru", use_container_width=True, type="primary")
-    if simpan:
-        users_now, _ = load_users_fresh()
-        nama_aktif = normal_nama(st.session_state.nama)
-        if nama_aktif not in users_now or users_now[nama_aktif] != lama.strip(): st.error("Sandi lama salah.")
-        elif len(baru) < 4: st.error("Sandi baru minimal 4 karakter.")
-        elif baru != baru2: st.error("Konfirmasi sandi baru tidak sama.")
-        else:
-            kirim_ke_sheet({"nama": nama_aktif, "sandi_baru": baru.strip()}, "UPDATE_SANDI")
-            st.success(f"Password berhasil diganti! Sekarang logout & login pake sandi BARU: {baru.strip()}! Sandi lama udah gak bisa lagi!")
+    st.markdown("### 👤 Profil"); st.write(f"Nama: **{st.session_state.nama}**"); st.write(f"Role: **{role_info['badge']} ({role_info['label']})**")
+    st.info("Ganti sandi lewat Sheet USERS langsung ya! Ubah kolom Sandi di Sheet, contoh: fitra123 -> fitra555. Terus login lagi pake sandi baru!")
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.login = False; st.session_state.nama = ""; st.session_state.page = "beranda"; st.rerun()
