@@ -46,6 +46,28 @@ def load_pengumuman():
     except:
         return ["Selamat datang di SIKELAS Kelompok 5!"]
 
+def load_absensi_dari_sheet():
+    try:
+        df = load_sheet("ABSENSI")
+        if df.empty: return []
+        hasil = []
+        for _, r in df.iterrows():
+            hasil.append({"tanggal": str(r.get("Tanggal", "")), "minggu": minggu_key(str(r.get("Tanggal", "01-01-2026"))) if str(r.get("Tanggal","")) else "", "nama": str(r.get("Nama","")), "status": str(r.get("Status","Hadir")), "jam": str(r.get("Jam","")), "jarak_km": str(r.get("Jarak_Km","")), "keterangan": str(r.get("Keterangan","")), "foto": None})
+        return hasil
+    except: return []
+
+def load_kas_dari_sheet():
+    try:
+        df = load_sheet("KAS")
+        if df.empty: return []
+        hasil = []
+        for _, r in df.iterrows():
+            try: jml = int(float(str(r.get("Jumlah", 0)).replace(",","").replace("Rp","").strip()))
+            except: jml = 0
+            hasil.append({"tanggal": str(r.get("Tanggal","")), "minggu": minggu_key(str(r.get("Tanggal","01-01-2026"))) if str(r.get("Tanggal","")) else "", "nama": str(r.get("Nama","")), "jenis": str(r.get("Jenis","Masuk")), "jumlah": jml, "ket": str(r.get("Ket","")), "status": str(r.get("Status","Terverifikasi"))})
+        return hasil
+    except: return []
+
 try:
     _df_users = load_sheet("USERS")
     if not _df_users.empty and 'Nama' in _df_users.columns:
@@ -103,9 +125,11 @@ def hash_password(plain: str, nama: str) -> str:
 def format_rp(nominal: int) -> str:
     return f"Rp {nominal:,}".replace(",", ".")
 def minggu_key(tanggal_str: str) -> str:
-    dt = datetime.strptime(tanggal_str, "%d-%m-%Y")
-    iso_year, iso_week, _ = dt.isocalendar()
-    return f"{iso_year}-W{iso_week:02d}"
+    try:
+        dt = datetime.strptime(tanggal_str, "%d-%m-%Y")
+        iso_year, iso_week, _ = dt.isocalendar()
+        return f"{iso_year}-W{iso_week:02d}"
+    except: return ""
 def deteksi_role(nama: str) -> dict:
     role = st.session_state.ROLES.get(nama.strip().upper(), "siswa")
     meta = ROLE_META.get(role, ROLE_META["siswa"])
@@ -124,7 +148,7 @@ def encode_foto(uploaded_file) -> dict | None:
     return {"name": uploaded_file.name if hasattr(uploaded_file, "name") else "foto_kamera.jpg", "mime": mime, "data_url": f"data:{mime};base64,{b64}"}
 
 def init_state() -> None:
-    defaults = {"AUTH_HASH": {n: hash_password(PASSWORD_AWAL_DEFAULT.get(n, "12345"), n) for n in NAMA},"ROLES": dict(ROLE_DEFAULT),"kode_absen": "KELAS5","login": False,"nama": "","absensi": [],"kas": [],"matkul_tersimpan": [{"pemilik": "FITRA RAMDAN","hari": "SABTU","jam": "08.00 - 09.00","matkul": "Dasar-Dasar Pemrograman","dosen": "Niko Sasvito, M.Kom.","ruang": "RUANG 4","catatan": "Latihan IDLE & enumerate","files": []}],"pengumuman": load_pengumuman(),"show_welcome": False,"page": "beranda"}
+    defaults = {"AUTH_HASH": {n: hash_password(PASSWORD_AWAL_DEFAULT.get(n, "12345"), n) for n in NAMA},"ROLES": dict(ROLE_DEFAULT),"kode_absen": "KELAS5","login": False,"nama": "","absensi": load_absensi_dari_sheet(),"kas": load_kas_dari_sheet(),"matkul_tersimpan": [{"pemilik": "FITRA RAMDAN","hari": "SABTU","jam": "08.00 - 09.00","matkul": "Dasar-Dasar Pemrograman","dosen": "Niko Sasvito, M.Kom.","ruang": "RUANG 4","catatan": "Latihan IDLE & enumerate","files": []}],"pengumuman": load_pengumuman(),"show_welcome": False,"page": "beranda"}
     for k, v in defaults.items():
         if k not in st.session_state: st.session_state[k] = v
     st.session_state.ROLES["FITRA RAMDAN"] = "ketua"
@@ -194,6 +218,13 @@ if page == "beranda":
     st.markdown("")
     if st.button("👤 Profil & Ganti Sandi", use_container_width=True):
         st.session_state.page = "sandi"; st.rerun()
+    if st.button("🔄 Refresh Data dari Sheet (Biar Permanen)", use_container_width=True):
+        st.cache_data.clear()
+        st.session_state.absensi = load_absensi_dari_sheet()
+        st.session_state.kas = load_kas_dari_sheet()
+        st.session_state.pengumuman = load_pengumuman()
+        st.success("Data ditarik ulang dari Sheet!")
+        st.rerun()
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.login = False; st.session_state.nama = ""; st.session_state.page = "beranda"; st.rerun()
     st.markdown("### Aktivitas Kelas")
@@ -350,6 +381,7 @@ elif page == "matkul":
     if st.button("⬅️ Kembali ke Beranda", use_container_width=True):
         st.session_state.page = "beranda"; st.rerun()
     st.markdown("### 📚 Simpan Matkul & File Materi")
+    st.caption("⚠️ Matkul masih sementara, belum permanen. Biar permanen harus bikin Sheet MATKUL baru. Bilang gue kalo mau gue bikinin!")
     all_template = JADWAL_KAMIS + JADWAL_SABTU; opsi_matkul = [f"{x['Hari']} | {x['Matkul']} ({x['Dosen']})" for x in all_template] + ["Custom / Lainnya"]
     with st.form("simpan_matkul_form"):
         pilihan = st.selectbox("Pilih dari Jadwal Kelas", opsi_matkul)
