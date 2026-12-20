@@ -119,7 +119,7 @@ def init_state()->None:
 def inject_css()->None:
     st.markdown("""<style>
     [data-testid="stHeader"]{display:none !important;}
-    .block-container{max-width:480px !important;padding:10px 14px 80px 14px !important;}
+    .block-container{max-width:480px !important;padding:10px 14px 90px 14px !important;}
     [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:6px !important;}
     [data-testid="stHorizontalBlock"] > div{flex:1 !important;min-width:0 !important;}
     .sikelas-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
@@ -127,11 +127,9 @@ def inject_css()->None:
     .sikelas-top-sub{color:#9aa4b2;font-size:11px;}
     .sikelas-halo{font-size:12px;color:#fff;background:#242933;padding:6px 10px;border-radius:999px;white-space:nowrap;}
     .sikelas-info{background:linear-gradient(90deg,#175c7a,#1b8098);color:#fff;font-size:12px;border-radius:12px;padding:10px 12px;margin-top:10px;}
-    /* BOTTOM NAV KAYAK TIKTOK - NEMPEL, GAK IKUT SCROLL! */
-    .bottom-nav-wrap{position:fixed !important;bottom:0 !important;left:0 !important;right:0 !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.12) !important;padding:4px 6px 10px 6px !important;z-index:999999 !important;}
-    .bottom-nav-wrap [data-testid="stHorizontalBlock"]{gap:2px !important;}
-    .bottom-nav-wrap button{background:transparent !important;border:none !important;color:#fff !important;font-size:20px !important;padding:2px 0 !important;height:38px !important;min-height:38px !important;}
-    /* TOMBOL KECIL ATAS - BIAR GAK GEDE, TRANSPARAN */
+    /* BOTTOM NAV TIKTOK - LANGSUNG NEMPEL DI LAYAR, GAK PERLU SCROLL! */
+    [data-testid="stHorizontalBlock"]:last-of-type{position:fixed !important;bottom:0 !important;left:0 !important;right:0 !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.15) !important;padding:6px 10px 12px 10px !important;z-index:999999 !important;}
+    [data-testid="stHorizontalBlock"]:last-of-type button{background:transparent !important;border:none !important;color:#fff !important;font-size:22px !important;height:38px !important;min-height:38px !important;}
     .top6 button{background:transparent !important;border:none !important;color:transparent !important;height:18px !important;min-height:18px !important;padding:0 !important;margin-top:-4px !important;}
     </style>""", unsafe_allow_html=True)
 
@@ -139,8 +137,7 @@ def render_header(hari:str, role_info:dict)->None:
     st.markdown(f"""<div class="sikelas-top"><div><div class="sikelas-top-title">🎓 SIKELAS</div><div class="sikelas-top-sub">Sistem Informasi Kelas</div></div><div class="sikelas-halo">Halo, {st.session_state.nama.split()[0]} {role_info['badge']}</div></div>""", unsafe_allow_html=True)
 
 def render_bottom_nav():
-    st.markdown('<div class="bottom-nav-wrap">', unsafe_allow_html=True)
-    b1,b2,b3,b4=st.columns(4)
+    b1,b2,b3,b4 = st.columns(4)
     with b1:
         if st.button("🏠", key="nav_home", use_container_width=True): st.session_state.page="beranda"; st.rerun()
     with b2:
@@ -149,7 +146,6 @@ def render_bottom_nav():
         if st.button("💰", key="nav_kas", use_container_width=True): st.session_state.page="kas"; st.rerun()
     with b4:
         if st.button("👤", key="nav_profil", use_container_width=True): st.session_state.page="sandi"; st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
 
 init_state(); inject_css()
 if not st.session_state.login:
@@ -177,7 +173,6 @@ udah_bayar_hari_ini=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari 
 render_header(hari, role_info); page=st.session_state.page
 
 if page=="beranda":
-    # 6 KOTAK KECIL SEJAJAR, BISA DI-KLIK!
     st.markdown('<div class="top6">', unsafe_allow_html=True)
     c1,c2,c3,c4,c5,c6=st.columns(6)
     with c1:
@@ -204,7 +199,6 @@ if page=="beranda":
     persen_hadir=round(hadir_count/len(NAMA)*100) if len(NAMA) else 0
     st.markdown(f"""<div style="display:flex;gap:10px;margin-bottom:12px;"><div style="flex:1;background:#1e2a38;border-radius:16px;padding:14px;"><div style="font-size:12px;color:#9aa4b2;">💰 Saldo Kas</div><div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">{format_rp(saldo)}</div><div style="font-size:11px;color:#10b981;margin-top:2px;">● Terverifikasi</div></div><div style="flex:1;background:#1e2a38;border-radius:16px;padding:14px;"><div style="font-size:12px;color:#9aa4b2;">✅ Hadir Hari Ini</div><div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">{hadir_count} / {len(NAMA)}</div><div style="font-size:11px;color:#f59e0b;margin-top:2px;">{persen_hadir}% hadir</div></div></div>""", unsafe_allow_html=True)
     if role=="bendahara" and kas_pending: st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
-    # PENGUMUMAN CUMA 1 DOANG DI BERANDA BIAR PENDEK!
     if st.session_state.pengumuman:
         st.markdown(f"""<div style="background:#1e3a5f;border-radius:12px;padding:10px 12px;color:#fff;font-size:13px;">📢 {st.session_state.pengumuman[-1]}<br><span style="color:#9aa4b2;font-size:11px;">Klik 📢 PENGUM. di atas buat liat semua!</span></div>""", unsafe_allow_html=True)
 
@@ -336,5 +330,5 @@ elif page=="sandi":
     if st.button("🚪 Logout", use_container_width=True, type="primary"):
         st.session_state.login=False; st.session_state.nama=""; st.session_state.page="beranda"; st.rerun()
 
-# BOTTOM NAV TIKTOK - NEMPEL TERUS!
+# BOTTOM NAV TIKTOK - LANGSUNG NEMPEL, GAK PERLU SCROLL!
 render_bottom_nav()
