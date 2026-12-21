@@ -119,7 +119,7 @@ def init_state()->None:
 def inject_css()->None:
     st.markdown("""<style>
     [data-testid="stHeader"]{display:none !important;}
-    .block-container{max-width:480px !important;padding:10px 14px 80px 14px !important;}
+    .block-container{max-width:480px !important;padding:10px 14px 100px 14px !important;}
     [data-testid="stHorizontalBlock"]{flex-wrap:nowrap !important;gap:6px !important;}
     [data-testid="stHorizontalBlock"] > div{flex:1 !important;min-width:0 !important;}
     .sikelas-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
@@ -127,10 +127,9 @@ def inject_css()->None:
     .sikelas-top-sub{color:#9aa4b2;font-size:11px;}
     .sikelas-halo{font-size:12px;color:#fff;background:#242933;padding:6px 10px;border-radius:999px;white-space:nowrap;}
     .sikelas-info{background:linear-gradient(90deg,#175c7a,#1b8098);color:#fff;font-size:12px;border-radius:12px;padding:10px 12px;margin-top:10px;}
-    /* BOTTOM NAV KAYAK TIKTOK - NEMPEL, GAK IKUT SCROLL! */
-    .bottom-nav-wrap{position:fixed !important;bottom:0 !important;left:0 !important;right:0 !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.12) !important;padding:4px 6px 10px 6px !important;z-index:999999 !important;}
-    .bottom-nav-wrap [data-testid="stHorizontalBlock"]{gap:2px !important;}
-    .bottom-nav-wrap button{background:transparent !important;border:none !important;color:#fff !important;font-size:20px !important;padding:2px 0 !important;height:38px !important;min-height:38px !important;}
+    /* TOMBOL KEMBALI KE BERANDA - 1 TOMBOL GEDE NEMPEL DI BAWAH! */
+    div[data-testid="stVerticalBlockBorderWrapper"]:has(div[data-key="nav_bawah"]){position:fixed !important;bottom:0 !important;left:50% !important;transform:translateX(-50%) !important;width:100% !important;max-width:480px !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.12) !important;padding:10px 14px 14px 14px !important;z-index:999999 !important;box-sizing:border-box !important;}
+    div[data-key="nav_bawah"] button{width:100% !important;height:48px !important;font-size:14px !important;font-weight:800 !important;border-radius:12px !important;}
     /* TOMBOL KECIL ATAS - BIAR GAK GEDE, TRANSPARAN */
     .top6 button{background:transparent !important;border:none !important;color:transparent !important;height:18px !important;min-height:18px !important;padding:0 !important;margin-top:-4px !important;}
     </style>""", unsafe_allow_html=True)
@@ -138,18 +137,12 @@ def inject_css()->None:
 def render_header(hari:str, role_info:dict)->None:
     st.markdown(f"""<div class="sikelas-top"><div><div class="sikelas-top-title">🎓 SIKELAS</div><div class="sikelas-top-sub">Sistem Informasi Kelas</div></div><div class="sikelas-halo">Halo, {st.session_state.nama.split()[0]} {role_info['badge']}</div></div>""", unsafe_allow_html=True)
 
-def render_bottom_nav():
-    st.markdown('<div class="bottom-nav-wrap">', unsafe_allow_html=True)
-    b1,b2,b3,b4=st.columns(4)
-    with b1:
-        if st.button("🏠", key="nav_home", use_container_width=True): st.session_state.page="beranda"; st.rerun()
-    with b2:
-        if st.button("📋", key="nav_absen", use_container_width=True): st.session_state.page="absensi"; st.rerun()
-    with b3:
-        if st.button("💰", key="nav_kas", use_container_width=True): st.session_state.page="kas"; st.rerun()
-    with b4:
-        if st.button("👤", key="nav_profil", use_container_width=True): st.session_state.page="sandi"; st.rerun()
-    st.markdown('</div>', unsafe_allow_html=True)
+def render_back_button():
+    # CUMA MUNCUL DI ABSEN / KAS / JADWAL / MATKUL / PENGUMUMAN / SANDI, DI BERANDA GAK MUNCUL!
+    if st.session_state.page != "beranda":
+        with st.container(key="nav_bawah"):
+            if st.button("⬅️  KEMBALI KE BERANDA", key="nav_back", use_container_width=True, type="primary"):
+                st.session_state.page="beranda"; st.rerun()
 
 init_state(); inject_css()
 if not st.session_state.login:
@@ -330,7 +323,6 @@ elif page=="matkul":
 
 elif page=="sandi":
     st.markdown("### 👤 Profil"); st.write(f"Nama: **{st.session_state.nama}**"); st.write(f"Role: **{role_info['badge']} ({role_info['label']})**")
-    # === CUMA INI YANG DITAMBAH - GANTI SANDI, YANG LAIN GAK DIUBAH ===
     st.divider(); st.markdown("### 🔑 Ganti Sandi")
     with st.form("ganti_sandi_form"):
         sandi_lama=st.text_input("Sandi Lama", type="password", placeholder="Masukkan sandi lama")
@@ -345,11 +337,10 @@ elif page=="sandi":
         else:
             kirim_ke_sheet({"nama":nama_n,"sandi_baru":sandi_baru.strip(),"action":"ganti_sandi"},"USERS"); st.success("✅ Sandi baru dikirim ke Sheet! Login lagi pake sandi baru!"); st.balloons()
     st.info("Ganti sandi lewat Sheet USERS juga bisa! Ubah kolom Sandi di Sheet, terus login lagi pake sandi baru!")
-    # === SAMPE SINI TAMBAHANNYA, BAWAHNYA SAMA KAYAK KODE LU ===
     if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
         st.session_state.absensi=load_absensi_dari_sheet(); st.session_state.kas=load_kas_dari_sheet(); st.session_state.pengumuman=load_pengumuman(); st.success("Data ditarik ulang!"); st.rerun()
     if st.button("🚪 Logout", use_container_width=True, type="primary"):
         st.session_state.login=False; st.session_state.nama=""; st.session_state.page="beranda"; st.rerun()
 
-# BOTTOM NAV TIKTOK - NEMPEL TERUS!
-render_bottom_nav()
+# TOMBOL KEMBALI KE BERANDA - CUMA MUNCUL DI ABSEN / KAS / DLL, DI BERANDA GAK MUNCUL!
+render_back_button()
