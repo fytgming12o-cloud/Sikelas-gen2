@@ -141,7 +141,7 @@ def inject_css():
 [data-testid="stColumn"]{min-width:0!important;flex:1 1 0!important}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .brand{display:flex;gap:10px;align-items:center}
-.ikon{width:42px;height:42px;border-radius:12px;background:#E3EDFD;display:flex;align-items:center;justify-content:center;font-size:22px}
+.ikon{width:46px;height:46px;border-radius:12px;object-fit:cover}
 .judul{font-size:21px;font-weight:800;line-height:1.1}.sub{font-size:12px;color:#64748B}
 .pill{background:#33415C;color:#fff;border-radius:999px;padding:8px 13px;font-size:12px;white-space:nowrap}
 .pill b{color:#FBBF24}
@@ -176,7 +176,7 @@ button[kind="primary"],button[kind="primaryFormSubmit"]{background:linear-gradie
     md(f"<style>{css}</style>")
 
 def brand(judul, sub):
-    return f'<div class="brand"><div class="ikon">🎓</div><div><div class="judul">{judul}</div><div class="sub">{sub}</div></div></div>'
+    return f'<div class="brand"><img class="ikon" src="{LOGO_URL}" alt="Logo SIKELAS"><div><div class="judul">{judul}</div><div class="sub">{sub}</div></div></div>'
 
 def kepala(judul):
     md(brand("SIKELAS", "Kelompok 5 • ITB Vinus Bogor"))
