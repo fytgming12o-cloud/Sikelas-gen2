@@ -16,6 +16,10 @@ SHEET_ID = "15syahA4bBaqaX4OGStZKhtattuHfFDNSPstieHyMX24"
 FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
 APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxVfd0_QCyljG5jaUqRAueDw8EnM65RuW-LuMOQLc-o49Hq_Bl6ifbQZjD1U3rBnRCP_w/exec"
 
+# LOGO ASLI LU - PINDAH KE ATAS BIAR BISA DIPAKE JADI ICON!
+LOGO_URL = "https://i.ibb.co.com/bjzH74Xh/logo.jpg"
+st.set_page_config(page_title="SIKELAS", page_icon=LOGO_URL, layout="centered")
+
 def kirim_ke_sheet(data_dict, sheet_tujuan):
     try:
         data_dict['sheet'] = sheet_tujuan
@@ -96,9 +100,6 @@ ROLE_META={"ketua":{"label":"Ketua Kelas","badge":"👑 Ketua","color":"#f59e0b"
 JADWAL_KAMIS=[{"Hari":"KAMIS","Jam":"16.00 - 17.00","Matkul":"Agama","Dosen":"Dr. Arsyad","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"17.00 - 18.10","Matkul":"Pancasila","Dosen":"Chikal Akmal Fauzi, S.Sos.","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"18.30 - 19.30","Matkul":"Kreativitas, Inovasi, dan Design Thinking","Dosen":"Rizki Riyanto, M.Pd.","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"19.40 - 20.40","Matkul":"Pengembangan Karakter, Soft Skill Wirausaha dan Etika Profesi","Dosen":"Yusfitriadi, M.Pd.","Ruang":"Gabungan / Zoom"}]
 JADWAL_SABTU=[{"Hari":"SABTU","Jam":"08.00 - 09.00","Matkul":"Dasar-Dasar Pemrograman","Dosen":"Niko Sasvito, M.Kom.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"09.10 - 10.10","Matkul":"Dasar Sistem Informasi","Dosen":"Agus Sulistia, S.Kom., M.Kom.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"10.20 - 11.20","Matkul":"Literasi Digital & AI Dasar","Dosen":"Yusfitriadi, M.Pd.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"11.30 - 12.30","Matkul":"Matematika Diskret","Dosen":"Mustopa, M.Mat.","Ruang":"RUANG 4"}]
 
-# LOGO ASLI LU - TETEP PAKE YANG INI, BUKAN YANG TOPI WISUDA!
-LOGO_URL = "https://i.ibb.co.com/bjzH74Xh/logo.jpg"
-st.set_page_config(page_title="SIKELAS", page_icon="🎓", layout="centered")
 def format_rp(nominal:int)->str: return f"Rp {nominal:,}".replace(",",".")
 def minggu_key(tanggal_str:str)->str:
     try:
@@ -112,7 +113,6 @@ def encode_foto(uploaded_file)->dict|None:
     if uploaded_file is None: return None
     raw=uploaded_file.getvalue(); mime=uploaded_file.type or "image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
 
-# TAMPILAN KAYAK CONTOH, TAPI LOGO TETEP LOGO LU!
 def tampil_logo(width=150):
     st.markdown(f"""
     <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; margin:20px auto 0 auto; padding:0; width:100%;">
@@ -144,7 +144,6 @@ def inject_css()->None:
     div[data-testid="stVerticalBlockBorderWrapper"]:has(div[data-key="nav_bawah"]){position:fixed !important;bottom:0 !important;left:50% !important;transform:translateX(-50%) !important;width:100% !important;max-width:480px !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.12) !important;padding:10px 14px 14px 14px !important;z-index:999999 !important;box-sizing:border-box !important;}
     div[data-key="nav_bawah"] button{width:100% !important;height:48px !important;font-size:14px !important;font-weight:800 !important;border-radius:12px !important;}
     .top6 button{background:transparent !important;border:none !important;color:transparent !important;height:18px !important;min-height:18px !important;padding:0 !important;margin-top:-4px !important;}
-    /* LOGIN KAYAK CONTOH - KARTU PUTIH + INPUT ABU + TOMBOL GRADASI */
     .stApp{background:linear-gradient(180deg,#FFFFFF 0%,#EFF6FF 100%) !important;}
     [data-testid="stTextInput"] label{font-size:15px !important; font-weight:700 !important; color:#1E1B4B !important;}
     [data-testid="stTextInput"] input{border-radius:12px !important; height:52px !important; font-size:15px !important; border:1px solid #E0E7FF !important; background:#F1F5FF !important; padding-left:14px !important;}
