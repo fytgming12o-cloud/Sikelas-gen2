@@ -96,8 +96,8 @@ ROLE_META={"ketua":{"label":"Ketua Kelas","badge":"👑 Ketua","color":"#f59e0b"
 JADWAL_KAMIS=[{"Hari":"KAMIS","Jam":"16.00 - 17.00","Matkul":"Agama","Dosen":"Dr. Arsyad","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"17.00 - 18.10","Matkul":"Pancasila","Dosen":"Chikal Akmal Fauzi, S.Sos.","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"18.30 - 19.30","Matkul":"Kreativitas, Inovasi, dan Design Thinking","Dosen":"Rizki Riyanto, M.Pd.","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"19.40 - 20.40","Matkul":"Pengembangan Karakter, Soft Skill Wirausaha dan Etika Profesi","Dosen":"Yusfitriadi, M.Pd.","Ruang":"Gabungan / Zoom"}]
 JADWAL_SABTU=[{"Hari":"SABTU","Jam":"08.00 - 09.00","Matkul":"Dasar-Dasar Pemrograman","Dosen":"Niko Sasvito, M.Kom.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"09.10 - 10.10","Matkul":"Dasar Sistem Informasi","Dosen":"Agus Sulistia, S.Kom., M.Kom.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"10.20 - 11.20","Matkul":"Literasi Digital & AI Dasar","Dosen":"Yusfitriadi, M.Pd.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"11.30 - 12.30","Matkul":"Matematika Diskret","Dosen":"Mustopa, M.Mat.","Ruang":"RUANG 4"}]
 
-# LOGO BARU - PAKE logo.png, BUKAN 🎓 LAGI!
-st.set_page_config(page_title="SIKELAS", page_icon="logo.png", layout="centered")
+# LOGO BARU - PAKE KODE, GAK PERLU FILE logo.png LAGI!
+st.set_page_config(page_title="SIKELAS", page_icon="🎓", layout="centered")
 def format_rp(nominal:int)->str: return f"Rp {nominal:,}".replace(",",".")
 def minggu_key(tanggal_str:str)->str:
     try:
@@ -111,11 +111,15 @@ def encode_foto(uploaded_file)->dict|None:
     if uploaded_file is None: return None
     raw=uploaded_file.getvalue(); mime=uploaded_file.type or "image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
 def tampil_logo(width=100):
-    try:
-        c1,c2,c3=st.columns([1,1,1])
-        with c2: st.image("logo.png", width=width)
-    except:
-        st.markdown("""<div style="text-align:center;font-size:68px;">🎓</div>""", unsafe_allow_html=True)
+    st.markdown("""
+    <div style="text-align:center;">
+        <div style="display:inline-block; background:#2563EB; color:white;
+        font-size:70px; font-weight:900; padding:10px 30px;
+        border-radius:22px; font-family:Arial;">
+        SI
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
 def init_state()->None:
     defaults={"ROLES":dict(ROLE_DEFAULT),"kode_absen":KODE_ABSEN_PATEN,"login":False,"nama":"","absensi":load_absensi_dari_sheet(),"kas":load_kas_dari_sheet(),"matkul_tersimpan":[{"pemilik":"FITRA RAMDAN","hari":"SABTU","jam":"08.00 - 09.00","matkul":"Dasar-Dasar Pemrograman","dosen":"Niko Sasvito, M.Kom.","ruang":"RUANG 4","catatan":"Latihan IDLE & enumerate","files":[]}],"pengumuman":load_pengumuman(),"show_welcome":False,"page":"beranda"}
