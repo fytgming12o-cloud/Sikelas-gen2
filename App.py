@@ -96,7 +96,7 @@ ROLE_META={"ketua":{"label":"Ketua Kelas","badge":"👑 Ketua","color":"#f59e0b"
 JADWAL_KAMIS=[{"Hari":"KAMIS","Jam":"16.00 - 17.00","Matkul":"Agama","Dosen":"Dr. Arsyad","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"17.00 - 18.10","Matkul":"Pancasila","Dosen":"Chikal Akmal Fauzi, S.Sos.","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"18.30 - 19.30","Matkul":"Kreativitas, Inovasi, dan Design Thinking","Dosen":"Rizki Riyanto, M.Pd.","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"19.40 - 20.40","Matkul":"Pengembangan Karakter, Soft Skill Wirausaha dan Etika Profesi","Dosen":"Yusfitriadi, M.Pd.","Ruang":"Gabungan / Zoom"}]
 JADWAL_SABTU=[{"Hari":"SABTU","Jam":"08.00 - 09.00","Matkul":"Dasar-Dasar Pemrograman","Dosen":"Niko Sasvito, M.Kom.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"09.10 - 10.10","Matkul":"Dasar Sistem Informasi","Dosen":"Agus Sulistia, S.Kom., M.Kom.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"10.20 - 11.20","Matkul":"Literasi Digital & AI Dasar","Dosen":"Yusfitriadi, M.Pd.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"11.30 - 12.30","Matkul":"Matematika Diskret","Dosen":"Mustopa, M.Mat.","Ruang":"RUANG 4"}]
 
-# LOGO ASLI LU - PAKE LINK IBB!
+# LOGO ASLI LU - TETEP PAKE YANG INI, BUKAN YANG TOPI WISUDA!
 LOGO_URL = "https://i.ibb.co.com/bjzH74Xh/logo.jpg"
 st.set_page_config(page_title="SIKELAS", page_icon="🎓", layout="centered")
 def format_rp(nominal:int)->str: return f"Rp {nominal:,}".replace(",",".")
@@ -111,13 +111,16 @@ def jarak_km(lat1:float,lon1:float,lat2:float,lon2:float)->float:
 def encode_foto(uploaded_file)->dict|None:
     if uploaded_file is None: return None
     raw=uploaded_file.getvalue(); mime=uploaded_file.type or "image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
-def tampil_logo(width=90):
+
+# TAMPILAN KAYAK CONTOH, TAPI LOGO TETEP LOGO LU!
+def tampil_logo(width=150):
     st.markdown(f"""
-    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; margin:0 auto; padding:0; width:100%;">
-        <img src="{LOGO_URL}" width="{width}" style="border-radius:20px; display:block; margin:0;">
-        <div style="font-size:20px; font-weight:800; letter-spacing:2px; margin:6px 0 0 0; line-height:1;">SIKELAS</div>
-        <div style="color:#00C6FF; font-size:12px; margin:2px 0 0 0;">Sistem Informasi Kelas</div>
-        <div style="color:#8b949e; font-size:11px; margin:1px 0 0 0;">Kelompok 5 - ITB Vinus Bogor</div>
+    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; margin:20px auto 0 auto; padding:0; width:100%;">
+        <img src="{LOGO_URL}" width="{width}" style="border-radius:28px; display:block; margin:0; filter:drop-shadow(0 10px 20px rgba(37,99,235,0.25));">
+        <div style="font-size:44px; font-weight:900; letter-spacing:4px; margin:18px 0 0 0; line-height:1; color:#111;">SIKELAS</div>
+        <div style="color:#2563EB; font-size:19px; font-weight:700; margin:10px 0 0 0;">Sistem Informasi Kelas</div>
+        <div style="color:#8b949e; font-size:14px; margin:6px 0 0 0;">Kelompok 5 - ITB Vinus Bogor</div>
+        <div style="width:70px; height:3px; background:linear-gradient(90deg,#2563EB,#A855F7); border-radius:999px; margin:14px 0 0 0;"></div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -141,6 +144,13 @@ def inject_css()->None:
     div[data-testid="stVerticalBlockBorderWrapper"]:has(div[data-key="nav_bawah"]){position:fixed !important;bottom:0 !important;left:50% !important;transform:translateX(-50%) !important;width:100% !important;max-width:480px !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.12) !important;padding:10px 14px 14px 14px !important;z-index:999999 !important;box-sizing:border-box !important;}
     div[data-key="nav_bawah"] button{width:100% !important;height:48px !important;font-size:14px !important;font-weight:800 !important;border-radius:12px !important;}
     .top6 button{background:transparent !important;border:none !important;color:transparent !important;height:18px !important;min-height:18px !important;padding:0 !important;margin-top:-4px !important;}
+    /* LOGIN KAYAK CONTOH - KARTU PUTIH + INPUT ABU + TOMBOL GRADASI */
+    .stApp{background:linear-gradient(180deg,#FFFFFF 0%,#EFF6FF 100%) !important;}
+    [data-testid="stTextInput"] label{font-size:15px !important; font-weight:700 !important; color:#1E1B4B !important;}
+    [data-testid="stTextInput"] input{border-radius:12px !important; height:52px !important; font-size:15px !important; border:1px solid #E0E7FF !important; background:#F1F5FF !important; padding-left:14px !important;}
+    [data-testid="stTextInput"] input:focus{border-color:#2563EB !important; background:#fff !important; box-shadow:0 0 0 3px rgba(37,99,235,0.12) !important;}
+    [data-testid="stForm"]{background:#fff !important; border:none !important; border-radius:22px !important; padding:24px 20px 22px 20px !important; box-shadow:0 12px 35px rgba(37,99,235,0.12) !important; margin-top:22px !important;}
+    [data-testid="stFormSubmitButton"] button{background:linear-gradient(90deg,#2563EB,#7C3AED) !important; color:#fff !important; border:none !important; height:54px !important; border-radius:12px !important; font-size:17px !important; font-weight:800 !important; letter-spacing:1px !important; box-shadow:0 8px 20px rgba(37,99,235,0.35) !important; margin-top:6px !important;}
     </style>""", unsafe_allow_html=True)
 
 def render_header(hari:str, role_info:dict)->None:
@@ -154,19 +164,23 @@ def render_back_button():
 
 init_state(); inject_css()
 if not st.session_state.login:
-    tampil_logo(90)
+    tampil_logo(150)
     with st.form("login_form"):
-        nama=st.text_input("Nama", placeholder="Masukkan Nama"); sandi=st.text_input("Sandi", placeholder="Masukkan Sandi", type="password"); submit=st.form_submit_button("MASUK", use_container_width=True, type="primary")
+        st.markdown("""<div style="text-align:left; margin-bottom:6px;"><div style="font-size:23px; font-weight:800; color:#1E1B4B;">Selamat Datang!</div><div style="font-size:13px; color:#94A3B8; margin-top:4px;">Silakan masuk untuk melanjutkan ke akun Anda.</div></div>""", unsafe_allow_html=True)
+        nama=st.text_input("Nama", placeholder="Masukkan nama Anda"); sandi=st.text_input("Sandi", placeholder="Masukkan sandi Anda", type="password")
+        st.markdown("""<div style="text-align:right; margin-top:-8px; margin-bottom:6px;"><span style="color:#2563EB; font-size:13px; font-weight:600;">Lupa Sandi?</span></div>""", unsafe_allow_html=True)
+        submit=st.form_submit_button("MASUK  →", use_container_width=True, type="primary")
     if submit:
         users_now, roles_now=load_users_fresh(); nama_n=normal_nama(nama); sandi_n=sandi.strip()
         if nama_n in users_now and users_now[nama_n]==sandi_n:
             st.session_state.login=True; st.session_state.nama=nama_n; st.session_state.ROLES.update(roles_now); st.session_state.show_welcome=True; st.session_state.page="beranda"; st.rerun()
         else: st.error("Nama atau sandi salah. Cek Sheet USERS!")
+    st.markdown("""<div style="text-align:center; margin-top:18px; font-size:13px; color:#64748B;">Belum punya akun? <span style="color:#7C3AED; font-weight:700;">Daftar</span></div>""", unsafe_allow_html=True)
     st.stop()
 
 role_info=deteksi_role(st.session_state.nama); role=role_info["role"]
 if st.session_state.show_welcome:
-    tampil_logo(90)
+    tampil_logo(120)
     st.markdown(f"""<div style="text-align:center;"><div style="color:#8b949e;font-size:14px;">Selamat Datang,</div><div style="font-size:24px;font-weight:800;">{st.session_state.nama}!</div><div style="color:{role_info['color']};font-size:15px;font-weight:700;margin-top:6px;">Terdeteksi: {role_info['badge']} ({role_info['label']})</div></div>""", unsafe_allow_html=True)
     time.sleep(1.0); st.session_state.show_welcome=False; st.rerun()
 
