@@ -111,12 +111,12 @@ def jarak_km(lat1:float,lon1:float,lat2:float,lon2:float)->float:
 def encode_foto(uploaded_file)->dict|None:
     if uploaded_file is None: return None
     raw=uploaded_file.getvalue(); mime=uploaded_file.type or "image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
-def tampil_logo(width=110):
-    try:
-        c1,c2,c3=st.columns([1,1,1])
-        with c2: st.image(LOGO_URL, width=width)
-    except:
-        st.markdown("""<div style="text-align:center;font-size:68px;">🎓</div>""", unsafe_allow_html=True)
+def tampil_logo(width=120):
+    st.markdown(f"""
+    <div style="text-align:center; margin-bottom:2px;">
+        <img src="{LOGO_URL}" width="{width}" style="border-radius:22px; display:block; margin:0 auto; box-shadow:0 4px 15px rgba(0,0,0,0.2);">
+    </div>
+    """, unsafe_allow_html=True)
 
 def init_state()->None:
     defaults={"ROLES":dict(ROLE_DEFAULT),"kode_absen":KODE_ABSEN_PATEN,"login":False,"nama":"","absensi":load_absensi_dari_sheet(),"kas":load_kas_dari_sheet(),"matkul_tersimpan":[{"pemilik":"FITRA RAMDAN","hari":"SABTU","jam":"08.00 - 09.00","matkul":"Dasar-Dasar Pemrograman","dosen":"Niko Sasvito, M.Kom.","ruang":"RUANG 4","catatan":"Latihan IDLE & enumerate","files":[]}],"pengumuman":load_pengumuman(),"show_welcome":False,"page":"beranda"}
@@ -151,8 +151,8 @@ def render_back_button():
 
 init_state(); inject_css()
 if not st.session_state.login:
-    tampil_logo(110)
-    st.markdown("""<div style="text-align:center;"><h1 style="margin:0;font-size:32px;">SIKELAS</h1><p style="color:#00C6FF;font-size:14px;margin:4px 0;">Sistem Informasi Kelas</p><p style="color:#8b949e;font-size:12px;">Kelompok 5 - ITB Vinus Bogor</p></div>""", unsafe_allow_html=True)
+    tampil_logo(120)
+    st.markdown("""<div style="text-align:center;"><h1 style="margin:2px 0 0 0;font-size:24px;letter-spacing:1px;">SIKELAS</h1><p style="color:#00C6FF;font-size:12px;margin:2px 0;">Sistem Informasi Kelas</p><p style="color:#8b949e;font-size:11px;margin:0;">Kelompok 5 - ITB Vinus Bogor</p></div>""", unsafe_allow_html=True)
     with st.form("login_form"):
         nama=st.text_input("Nama", placeholder="Masukkan Nama"); sandi=st.text_input("Sandi", placeholder="Masukkan Sandi", type="password"); submit=st.form_submit_button("MASUK", use_container_width=True, type="primary")
     if submit:
@@ -164,7 +164,7 @@ if not st.session_state.login:
 
 role_info=deteksi_role(st.session_state.nama); role=role_info["role"]
 if st.session_state.show_welcome:
-    tampil_logo(110)
+    tampil_logo(120)
     st.markdown(f"""<div style="text-align:center;"><div style="color:#8b949e;font-size:14px;">Selamat Datang,</div><div style="font-size:24px;font-weight:800;">{st.session_state.nama}!</div><div style="color:{role_info['color']};font-size:15px;font-weight:700;margin-top:6px;">Terdeteksi: {role_info['badge']} ({role_info['label']})</div></div>""", unsafe_allow_html=True)
     time.sleep(1.0); st.session_state.show_welcome=False; st.rerun()
 
