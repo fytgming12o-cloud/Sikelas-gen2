@@ -4,15 +4,12 @@ import math
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import os
+import tempfile
 import pandas as pd
 import streamlit as st
 import requests
-
-try:
-    from streamlit_geolocation import streamlit_geolocation
-except ImportError:
-    def streamlit_geolocation():
-        return None
+import streamlit.components.v1 as components
 
 SHEET_ID = "15syahA4bBaqaX4OGStZKhtattuHfFDNSPstieHyMX24"
 FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
@@ -230,15 +227,44 @@ def simpan_absen(nama, status, jarak, ket, foto=None):
     st.session_state.absensi = lama + [{**data, "minggu":minggu_key(hari), "foto":foto}]
     kirim_ke_sheet({**data, "foto_base64": foto["data_url"] if foto else ""}, "ABSENSI")
 
+GPS_HTML = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+body{margin:0;font-family:"Source Sans Pro",system-ui,sans-serif}
+.kotak{background:#FFF8E6;border:1px solid #FBE3A6;border-radius:14px;padding:12px 14px}
+.j{color:#B45309;font-weight:800;font-size:15px}.t{color:#475569;font-size:13px;margin:4px 0 10px}
+button{width:100%;min-height:42px;border:0;border-radius:10px;color:#fff;font-weight:700;font-size:14px;font-family:inherit;background:linear-gradient(90deg,#2F6BEA,#7C4DDB)}
+</style></head><body><div class="kotak"><div class="j">⚠️ Akses Lokasi Diperlukan</div><div class="t" id="t">Izinkan GPS lalu klik lagi jika lokasi belum terbaca</div><button id="b">📍 Izinkan Lokasi / GPS</button></div><script>
+function kirim(type, data){ window.parent.postMessage(Object.assign({isStreamlitMessage:true, type:type}, data), "*"); }
+function tinggi(){ kirim("streamlit:setFrameHeight", {height: document.body.scrollHeight + 2}); }
+var t = document.getElementById("t"), b = document.getElementById("b");
+function pesan(s){ t.textContent = s; tinggi(); }
+window.addEventListener("message", function(e){ if (e.data.type === "streamlit:render") tinggi(); });
+b.onclick = function(){
+  if (!navigator.geolocation) return pesan("Browser ini tidak mendukung GPS.");
+  pesan("Mencari lokasi...");
+  navigator.geolocation.getCurrentPosition(function(p){
+    pesan("Lokasi terbaca ✓ (akurasi sekitar " + Math.round(p.coords.accuracy) + " m)");
+    kirim("streamlit:setComponentValue", {value:{latitude:p.coords.latitude, longitude:p.coords.longitude}, dataType:"json"});
+  }, function(err){
+    pesan(err.code === 1 ? "Izin lokasi ditolak. Aktifkan lewat pengaturan situs di browser." : "Lokasi belum terbaca. Nyalakan GPS lalu coba lagi.");
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+};
+kirim("streamlit:componentReady", {apiVersion:1}); tinggi();
+</script></body></html>"""
+
+@st.cache_resource
+def buat_tombol_gps():
+    folder = os.path.join(tempfile.gettempdir(), "sikelas_gps")
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f: f.write(GPS_HTML)
+    return components.declare_component("sikelas_gps", path=folder)
+
 def hal_absensi():
     kepala("Absensi & Bukti Foto")
     md(f'<div class="card"><div class="sub">KODE ABSEN:</div><div class="baris"><span class="besar">{KODE_ABSEN_PATEN}</span><span><span class="tag g">● Aktif</span></span></div></div>')
     kode = st.text_input("Kode Absen", placeholder="Masukkan kode absen").strip().upper()
     foto = st.camera_input("Ambil foto selfie di kampus")
     if foto is not None: st.success("Foto berhasil diambil ✓")
-    st.warning("**Akses Lokasi Diperlukan**: tekan tombol lokasi di bawah, lalu izinkan GPS.")
-    try: loc = streamlit_geolocation()
-    except Exception: loc = None
+    loc = buat_tombol_gps()(key="gps", default=None)
     status_saya = next((x["status"] for x in absen_hari_ini if x["nama"] == st.session_state.nama), None)
     if status_saya: st.success(f"Status kehadiranmu hari ini: **{status_saya}**")
     elif st.button("✅ ABSEN DI SINI", type="primary", use_container_width=True):
