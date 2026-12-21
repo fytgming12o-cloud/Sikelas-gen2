@@ -16,9 +16,10 @@ SHEET_ID = "15syahA4bBaqaX4OGStZKhtattuHfFDNSPstieHyMX24"
 FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
 APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxVfd0_QCyljG5jaUqRAueDw8EnM65RuW-LuMOQLc-o49Hq_Bl6ifbQZjD1U3rBnRCP_w/exec"
 
-# LOGO ASLI LU - PINDAH KE ATAS BIAR BISA DIPAKE JADI ICON!
-LOGO_URL = "https://i.ibb.co.com/bjzH74Xh/logo.jpg"
+# LOGO FIX - GAK PAKE .COM LAGI!
+LOGO_URL = "https://i.ibb.co/bjzH74Xh/logo.jpg"
 st.set_page_config(page_title="SIKELAS", page_icon=LOGO_URL, layout="centered")
+st.markdown(f'<link rel="shortcut icon" href="{LOGO_URL}"><link rel="icon" href="{LOGO_URL}"><link rel="apple-touch-icon" href="{LOGO_URL}">', unsafe_allow_html=True)
 
 def kirim_ke_sheet(data_dict, sheet_tujuan):
     try:
