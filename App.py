@@ -96,7 +96,8 @@ ROLE_META={"ketua":{"label":"Ketua Kelas","badge":"👑 Ketua","color":"#f59e0b"
 JADWAL_KAMIS=[{"Hari":"KAMIS","Jam":"16.00 - 17.00","Matkul":"Agama","Dosen":"Dr. Arsyad","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"17.00 - 18.10","Matkul":"Pancasila","Dosen":"Chikal Akmal Fauzi, S.Sos.","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"18.30 - 19.30","Matkul":"Kreativitas, Inovasi, dan Design Thinking","Dosen":"Rizki Riyanto, M.Pd.","Ruang":"Gabungan / Zoom"},{"Hari":"KAMIS","Jam":"19.40 - 20.40","Matkul":"Pengembangan Karakter, Soft Skill Wirausaha dan Etika Profesi","Dosen":"Yusfitriadi, M.Pd.","Ruang":"Gabungan / Zoom"}]
 JADWAL_SABTU=[{"Hari":"SABTU","Jam":"08.00 - 09.00","Matkul":"Dasar-Dasar Pemrograman","Dosen":"Niko Sasvito, M.Kom.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"09.10 - 10.10","Matkul":"Dasar Sistem Informasi","Dosen":"Agus Sulistia, S.Kom., M.Kom.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"10.20 - 11.20","Matkul":"Literasi Digital & AI Dasar","Dosen":"Yusfitriadi, M.Pd.","Ruang":"RUANG 4"},{"Hari":"SABTU","Jam":"11.30 - 12.30","Matkul":"Matematika Diskret","Dosen":"Mustopa, M.Mat.","Ruang":"RUANG 4"}]
 
-st.set_page_config(page_title="SIKELAS", page_icon="🎓", layout="centered")
+# LOGO BARU - PAKE logo.png, BUKAN 🎓 LAGI!
+st.set_page_config(page_title="SIKELAS", page_icon="logo.png", layout="centered")
 def format_rp(nominal:int)->str: return f"Rp {nominal:,}".replace(",",".")
 def minggu_key(tanggal_str:str)->str:
     try:
@@ -109,6 +110,12 @@ def jarak_km(lat1:float,lon1:float,lat2:float,lon2:float)->float:
 def encode_foto(uploaded_file)->dict|None:
     if uploaded_file is None: return None
     raw=uploaded_file.getvalue(); mime=uploaded_file.type or "image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
+def tampil_logo(width=100):
+    try:
+        c1,c2,c3=st.columns([1,1,1])
+        with c2: st.image("logo.png", width=width)
+    except:
+        st.markdown("""<div style="text-align:center;font-size:68px;">🎓</div>""", unsafe_allow_html=True)
 
 def init_state()->None:
     defaults={"ROLES":dict(ROLE_DEFAULT),"kode_absen":KODE_ABSEN_PATEN,"login":False,"nama":"","absensi":load_absensi_dari_sheet(),"kas":load_kas_dari_sheet(),"matkul_tersimpan":[{"pemilik":"FITRA RAMDAN","hari":"SABTU","jam":"08.00 - 09.00","matkul":"Dasar-Dasar Pemrograman","dosen":"Niko Sasvito, M.Kom.","ruang":"RUANG 4","catatan":"Latihan IDLE & enumerate","files":[]}],"pengumuman":load_pengumuman(),"show_welcome":False,"page":"beranda"}
@@ -127,18 +134,15 @@ def inject_css()->None:
     .sikelas-top-sub{color:#9aa4b2;font-size:11px;}
     .sikelas-halo{font-size:12px;color:#fff;background:#242933;padding:6px 10px;border-radius:999px;white-space:nowrap;}
     .sikelas-info{background:linear-gradient(90deg,#175c7a,#1b8098);color:#fff;font-size:12px;border-radius:12px;padding:10px 12px;margin-top:10px;}
-    /* TOMBOL KEMBALI KE BERANDA - 1 TOMBOL GEDE NEMPEL DI BAWAH! */
     div[data-testid="stVerticalBlockBorderWrapper"]:has(div[data-key="nav_bawah"]){position:fixed !important;bottom:0 !important;left:50% !important;transform:translateX(-50%) !important;width:100% !important;max-width:480px !important;background:#151a22 !important;border-top:1px solid rgba(255,255,255,0.12) !important;padding:10px 14px 14px 14px !important;z-index:999999 !important;box-sizing:border-box !important;}
     div[data-key="nav_bawah"] button{width:100% !important;height:48px !important;font-size:14px !important;font-weight:800 !important;border-radius:12px !important;}
-    /* TOMBOL KECIL ATAS - BIAR GAK GEDE, TRANSPARAN */
     .top6 button{background:transparent !important;border:none !important;color:transparent !important;height:18px !important;min-height:18px !important;padding:0 !important;margin-top:-4px !important;}
     </style>""", unsafe_allow_html=True)
 
 def render_header(hari:str, role_info:dict)->None:
-    st.markdown(f"""<div class="sikelas-top"><div><div class="sikelas-top-title">🎓 SIKELAS</div><div class="sikelas-top-sub">Sistem Informasi Kelas</div></div><div class="sikelas-halo">Halo, {st.session_state.nama.split()[0]} {role_info['badge']}</div></div>""", unsafe_allow_html=True)
+    st.markdown(f"""<div class="sikelas-top"><div><div class="sikelas-top-title">SIKELAS</div><div class="sikelas-top-sub">Sistem Informasi Kelas</div></div><div class="sikelas-halo">Halo, {st.session_state.nama.split()[0]} {role_info['badge']}</div></div>""", unsafe_allow_html=True)
 
 def render_back_button():
-    # CUMA MUNCUL DI ABSEN / KAS / JADWAL / MATKUL / PENGUMUMAN / SANDI, DI BERANDA GAK MUNCUL!
     if st.session_state.page != "beranda":
         with st.container(key="nav_bawah"):
             if st.button("⬅️  KEMBALI KE BERANDA", key="nav_back", use_container_width=True, type="primary"):
@@ -146,7 +150,8 @@ def render_back_button():
 
 init_state(); inject_css()
 if not st.session_state.login:
-    st.markdown("""<div style="text-align:center;padding-top:44px;"><div style="font-size:68px;">🎓</div><h1 style="margin:0;font-size:32px;">SIKELAS</h1><p style="color:#00C6FF;font-size:14px;margin:4px 0;">Sistem Informasi Kelas</p><p style="color:#8b949e;font-size:12px;">Kelompok 5 - ITB Vinus Bogor</p></div>""", unsafe_allow_html=True)
+    tampil_logo(110)
+    st.markdown("""<div style="text-align:center;"><h1 style="margin:0;font-size:32px;">SIKELAS</h1><p style="color:#00C6FF;font-size:14px;margin:4px 0;">Sistem Informasi Kelas</p><p style="color:#8b949e;font-size:12px;">Kelompok 5 - ITB Vinus Bogor</p></div>""", unsafe_allow_html=True)
     with st.form("login_form"):
         nama=st.text_input("Nama", placeholder="Masukkan Nama"); sandi=st.text_input("Sandi", placeholder="Masukkan Sandi", type="password"); submit=st.form_submit_button("MASUK", use_container_width=True, type="primary")
     if submit:
@@ -158,7 +163,8 @@ if not st.session_state.login:
 
 role_info=deteksi_role(st.session_state.nama); role=role_info["role"]
 if st.session_state.show_welcome:
-    st.markdown(f"""<div style="text-align:center;padding-top:90px;"><div style="font-size:68px;">🎓</div><div style="color:#8b949e;font-size:14px;">Selamat Datang,</div><div style="font-size:24px;font-weight:800;">{st.session_state.nama}!</div><div style="color:{role_info['color']};font-size:15px;font-weight:700;margin-top:6px;">Terdeteksi: {role_info['badge']} ({role_info['label']})</div></div>""", unsafe_allow_html=True)
+    tampil_logo(110)
+    st.markdown(f"""<div style="text-align:center;"><div style="color:#8b949e;font-size:14px;">Selamat Datang,</div><div style="font-size:24px;font-weight:800;">{st.session_state.nama}!</div><div style="color:{role_info['color']};font-size:15px;font-weight:700;margin-top:6px;">Terdeteksi: {role_info['badge']} ({role_info['label']})</div></div>""", unsafe_allow_html=True)
     time.sleep(1.0); st.session_state.show_welcome=False; st.rerun()
 
 hari=datetime.now().strftime("%d-%m-%Y")
@@ -170,7 +176,6 @@ udah_bayar_hari_ini=any(x["nama"]==st.session_state.nama and x["tanggal"]==hari 
 render_header(hari, role_info); page=st.session_state.page
 
 if page=="beranda":
-    # 6 KOTAK KECIL SEJAJAR, BISA DI-KLIK!
     st.markdown('<div class="top6">', unsafe_allow_html=True)
     c1,c2,c3,c4,c5,c6=st.columns(6)
     with c1:
@@ -197,7 +202,6 @@ if page=="beranda":
     persen_hadir=round(hadir_count/len(NAMA)*100) if len(NAMA) else 0
     st.markdown(f"""<div style="display:flex;gap:10px;margin-bottom:12px;"><div style="flex:1;background:#1e2a38;border-radius:16px;padding:14px;"><div style="font-size:12px;color:#9aa4b2;">💰 Saldo Kas</div><div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">{format_rp(saldo)}</div><div style="font-size:11px;color:#10b981;margin-top:2px;">● Terverifikasi</div></div><div style="flex:1;background:#1e2a38;border-radius:16px;padding:14px;"><div style="font-size:12px;color:#9aa4b2;">✅ Hadir Hari Ini</div><div style="font-size:20px;font-weight:800;color:#fff;margin-top:4px;">{hadir_count} / {len(NAMA)}</div><div style="font-size:11px;color:#f59e0b;margin-top:2px;">{persen_hadir}% hadir</div></div></div>""", unsafe_allow_html=True)
     if role=="bendahara" and kas_pending: st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
-    # PENGUMUMAN CUMA 1 DOANG DI BERANDA BIAR PENDEK!
     if st.session_state.pengumuman:
         st.markdown(f"""<div style="background:#1e3a5f;border-radius:12px;padding:10px 12px;color:#fff;font-size:13px;">📢 {st.session_state.pengumuman[-1]}<br><span style="color:#9aa4b2;font-size:11px;">Klik 📢 PENGUM. di atas buat liat semua!</span></div>""", unsafe_allow_html=True)
 
@@ -342,5 +346,4 @@ elif page=="sandi":
     if st.button("🚪 Logout", use_container_width=True, type="primary"):
         st.session_state.login=False; st.session_state.nama=""; st.session_state.page="beranda"; st.rerun()
 
-# TOMBOL KEMBALI KE BERANDA - CUMA MUNCUL DI ABSEN / KAS / DLL, DI BERANDA GAK MUNCUL!
 render_back_button()
