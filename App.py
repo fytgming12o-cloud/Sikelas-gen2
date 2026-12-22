@@ -153,7 +153,7 @@ def pergi(p): st.session_state.page = p
 def inject_css():
     css = """
 [data-testid="stHeader"],[data-testid="stToolbar"],footer{display:none!important}
-.stApp{background:linear-gradient(180deg,#0A1020,#101A35 55%,#17143A)!important;color:#E8EEFA}
+.stApp{background:radial-gradient(circle at 85% 8%,rgba(109,93,246,.45),transparent 42%),linear-gradient(180deg,#0B1030,#101A42 55%,#17143A)!important;color:#E8EEFA}
 .block-container{max-width:480px!important;padding:14px 14px 130px!important}
 [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;gap:8px!important}
 [data-testid="stColumn"]{min-width:0!important}
@@ -223,7 +223,7 @@ def avatar(nama, ukuran=38):
     return f'<div class="ava" style="{gaya};background:{WARNA_AVA[sum(map(ord, n)) % len(WARNA_AVA)]}">{aman(ini)}</div>'
 
 def brand(sub="Sistem Informasi Kelas"):
-    return f'<div class="brand"><img class="ikon" src="{LOGO_DATA}" alt="Logo"><div><div class="judul">SIKELAS</div><div class="sub">{sub}</div></div></div>'
+    return f'<div class="brand"><svg width="38" height="44" viewBox="0 0 38 44"><defs><linearGradient id="gs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8BD8FF"/><stop offset="1" stop-color="#2F5BEA"/></linearGradient></defs><text x="19" y="37" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="46" fill="url(#gs)">S</text></svg><div><div class="judul" style="letter-spacing:1px">SIKELAS</div><div class="sub" style="letter-spacing:1.5px;text-transform:uppercase;font-size:10px">{sub}</div></div></div>'
 
 def kepala(judul):
     a, b = st.columns([1, 6], vertical_alignment="center")
@@ -482,6 +482,13 @@ def hal_pengumuman():
         md(f'<div class="card garis" style="display:flex;gap:10px">{avatar(oleh, 36)}<div><div>{aman(p["isi"])}</div><div class="sub">{aman(kaki)}</div></div></div>')
     if st.button("🔄 Refresh", use_container_width=True): st.session_state.pengumuman = load_pengumuman(); st.rerun()
 
+def umpan_balik(r):
+    """Ubah balasan Apps Script jadi pesan untuk pengguna."""
+    if r is None: return ("error", "Tidak bisa terhubung ke Apps Script/Sheet, data BELUM tersimpan permanen. Coba lagi.")
+    if r.get("versi") != 2: return ("warning", "Apps Script belum versi terbaru, jadi data hanya tersimpan sementara. Di Apps Script: Terapkan → Kelola penerapan → ikon pensil → Versi baru → Terapkan.")
+    if r.get("result") != "OK": return ("error", f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
+    return ("success", "Tersimpan permanen di Sheet.")
+
 def segarkan_profil():
     baru = load_profil_sheet()
     for k, v in baru.items():
@@ -507,18 +514,19 @@ def hal_sandi():
     nama = st.session_state.nama; n = normal_nama(nama)
     prof = st.session_state.profil.setdefault(n, {"nim": "", "email": "", "foto": None})
     md(f'<div class="card" style="text-align:center"><div class="frame">{avatar(nama, 90)}</div><div class="judul">{aman(nama)}</div><span class="tag y">{role_info["badge"]}</span><div class="sub">{role_info["label"]} • Mahasiswa ITB Vinus Bogor</div><div class="sub hijau">✔ Akun Terverifikasi</div></div>')
+    if st.session_state.get("pesan"): jenis, teks = st.session_state.pop("pesan"); getattr(st, jenis)(teks)
     up = st.file_uploader("📷 Ganti Foto", type=["jpg","jpeg","png","webp"])
     if up is not None:
         baru = proses_foto(up)
         if baru is None: st.error("Foto terlalu besar.")
         elif baru != prof["foto"]:
-            prof["foto"] = baru; kirim_ke_sheet({"nama": n, "nim": prof["nim"], "email": prof["email"], "foto_base64": baru}, "PROFIL"); st.rerun()
+            prof["foto"] = baru; st.session_state.pesan = umpan_balik(kirim_ke_sheet({"nama": n, "nim": prof["nim"], "email": prof["email"], "foto_base64": baru}, "PROFIL")); st.rerun()
     with st.form("edit_profil"):
         st.markdown("✏️ **Edit Profil / Update Profil**")
         st.text_input("Nama Lengkap", value=nama.title(), disabled=True, help="Nama dipakai untuk login, ubah lewat Sheet USERS.")
         nim = st.text_input("NIM", value=prof["nim"]); email = st.text_input("Email", value=prof["email"])
         if st.form_submit_button("Simpan Profil", type="primary", use_container_width=True):
-            prof["nim"], prof["email"] = nim.strip(), email.strip(); kirim_ke_sheet({"nama": n, "nim": prof["nim"], "email": prof["email"]}, "PROFIL"); st.success("Profil tersimpan.")
+            prof["nim"], prof["email"] = nim.strip(), email.strip(); jenis, teks = umpan_balik(kirim_ke_sheet({"nama": n, "nim": prof["nim"], "email": prof["email"]}, "PROFIL")); getattr(st, jenis)(teks)
     with st.form("ganti_sandi"):
         st.markdown("🔑 **Ganti Sandi**")
         lama = st.text_input("Sandi Lama", type="password"); baru = st.text_input("Sandi Baru", type="password", placeholder="Minimal 4 karakter"); ulang = st.text_input("Ulangi Sandi Baru", type="password")
@@ -527,7 +535,8 @@ def hal_sandi():
             if lama.strip() != users.get(n): st.error("Sandi lama salah!")
             elif len(baru.strip()) < 4: st.error("Sandi baru minimal 4 karakter!")
             elif baru.strip() != ulang.strip(): st.error("Sandi baru tidak sama!")
-            else: kirim_ke_sheet({"nama": n, "sandi_baru": baru.strip(), "action": "ganti_sandi"}, "USERS"); st.success("Sandi baru dikirim ke Sheet.")
+            else:
+                jenis, teks = umpan_balik(kirim_ke_sheet({"nama": n, "sandi_baru": baru.strip(), "action": "ganti_sandi"}, "USERS")); getattr(st, jenis)(teks)
     if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
         st.cache_data.clear(); segarkan_profil(); st.session_state.absensi = load_absensi_dari_sheet(); st.session_state.kas = load_kas_dari_sheet(); st.session_state.pengumuman = load_pengumuman(); st.rerun()
     if st.button("🚪 Logout", type="primary", use_container_width=True):
