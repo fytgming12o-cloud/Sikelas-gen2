@@ -194,19 +194,22 @@ button[kind="primary"],button[kind="primaryFormSubmit"]{background:linear-gradie
 [data-testid="stForm"]{background:rgba(22,31,52,.92);border:1px solid #243452!important;border-radius:16px}
 .st-key-nav_bawah{position:fixed!important;bottom:0;left:50%;transform:translateX(-50%);width:100%!important;max-width:480px;background:#0E1630;border-top:1px solid #243452;padding:6px 8px 12px;z-index:999999}
 .st-key-nav_bawah [data-testid="stHorizontalBlock"]{align-items:center}
-.tile{height:84px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;box-shadow:0 6px 14px rgba(0,0,0,.3)}
-.tile span{font-size:30px;line-height:1}.tile b{font-size:12px}
-.nv{display:flex;flex-direction:column;align-items:center;gap:2px;color:#8FA0BC;font-size:11px;padding:4px 0}.nv.on{color:#60A5FA}
-.fab{width:52px;height:52px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#6D5DF6,#8B5CF6);color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(109,93,246,.55)}
-[class*="st-key-menu_"],[class*="st-key-nv_"]{position:relative}
-[class*="st-key-menu_"] [data-testid="stButton"],[class*="st-key-nv_"] [data-testid="stButton"]{position:absolute;inset:0}
-[class*="st-key-menu_"] button,[class*="st-key-nv_"] button{position:absolute;inset:0;width:100%;height:100%!important;opacity:0}
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stNumberInput"] input,[data-baseweb="select"]>div{background:#131C30!important;color:#E8EEFA!important;border-color:#243452!important;border-radius:12px!important}
 .stApp label,.stApp [data-testid="stWidgetLabel"] p,.stApp [data-testid="stCaptionContainer"],.stApp [data-testid="stMarkdownContainer"]{color:#E8EEFA}
 [data-testid="stExpander"] details,[data-testid="stFileUploaderDropzone"]{background:#131C30!important;border-color:#243452!important;color:#E8EEFA}
 button[kind="secondary"]{background:#1B2744!important;color:#E8EEFA!important;border:1px solid #2B3B5E!important}
 button[kind="tertiary"]{color:#9DB4FF!important}
 """
+    from urllib.parse import quote
+    for p, (ikon, w) in {"absensi":("📋","#E24B4B"),"kas":("💰","#D99A1C"),"jadwal":("📅","#7C5CE6"),"matkul":("📚","#1FA58A"),"pengumuman":("📢","#3B82F6"),"sandi":("👤","#6B7280")}.items():
+        css += f'.stApp .st-key-btn_{p} button{{background:{w}!important;border:0!important;width:100%!important;height:84px!important;flex-direction:column!important;gap:4px;border-radius:16px!important;box-shadow:0 6px 14px rgba(0,0,0,.3)}}.stApp .st-key-btn_{p} button::before{{content:"{ikon}";font-size:30px;line-height:1}}.stApp .st-key-btn_{p} button p{{font-size:12px!important;font-weight:800;color:#fff!important}}'
+    aktif = st.session_state.get("page", "beranda")
+    for p, jalur in IKON_NAV.items():
+        warna = "#60A5FA" if aktif == p else "#8FA0BC"
+        svg = f"<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='{warna}' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>{jalur.replace(chr(34), chr(39))}</svg>"
+        css += f'.stApp .st-key-nvb_{p} button{{flex-direction:column!important;gap:2px;height:58px!important;padding:0!important;background:transparent!important;border:0!important}}.stApp .st-key-nvb_{p} button::before{{content:url("data:image/svg+xml,{quote(svg)}");width:24px;height:24px;line-height:0}}.stApp .st-key-nvb_{p} button p{{font-size:11px!important;color:{warna}!important}}'
+    css += '.stApp .st-key-nvb_absensi{display:flex;justify-content:center}.stApp .st-key-nvb_absensi button{width:54px!important;height:54px!important;border-radius:50%!important;background:linear-gradient(135deg,#6D5DF6,#8B5CF6)!important;box-shadow:0 6px 18px rgba(109,93,246,.55)}.stApp .st-key-nvb_absensi button::before{content:none}.stApp .st-key-nvb_absensi button p{font-size:30px!important;color:#fff!important;line-height:1}'
+    css += '.stApp input::placeholder,.stApp textarea::placeholder{color:#7F90AD!important;opacity:1}[data-baseweb="input"],[data-baseweb="base-input"],[data-baseweb="textarea"]{background:#131C30!important;border-color:#243452!important;border-radius:12px!important}'
     md(f"<style>{css}</style>")
 
 WARNA_AVA = ["#2563EB","#7C3AED","#DB2777","#EA580C","#0D9488","#CA8A04","#4F46E5"]
@@ -238,12 +241,9 @@ IKON_NAV = {
 
 def nav_bawah():
     with st.container(key="nav_bawah"):
-        item = [("beranda","Beranda"),("jadwal","Kelas"),("absensi",None),("matkul","Tugas"),("sandi","Profil")]
+        item = [("beranda","Beranda"),("jadwal","Kelas"),("absensi","＋"),("matkul","Tugas"),("sandi","Profil")]
         for kolom, (p, label) in zip(st.columns(5), item):
-            with kolom.container(key=f"nv_{p}"):
-                if label is None: md('<div class="fab">＋</div>')
-                else: md(f'<div class="nv {"on" if st.session_state.page == p else ""}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{IKON_NAV[p]}</svg><span>{label}</span></div>')
-                st.button(label or "Absen", key=f"nvb_{p}", on_click=pergi, args=(p,), use_container_width=True)
+            kolom.button(label, key=f"nvb_{p}", type="tertiary", on_click=pergi, args=(p,), use_container_width=(p != "absensi"))
 
 def menit(s):
     j, m = s.strip().split("."); return int(j) * 60 + int(m)
@@ -281,9 +281,7 @@ def hal_beranda():
     menu = [("absensi","📋","Absen"),("kas","💰","Kas"),("jadwal","📅","Jadwal"),("matkul","📚","Matkul"),("pengumuman","📢","Pengum."),("sandi","👤","Sandi")]
     for baris in (menu[:3], menu[3:]):
         for kolom, (p, ikon, label) in zip(st.columns(3), baris):
-            with kolom.container(key=f"menu_{p}"):
-                md(f'<div class="tile" style="background:{WARNA_MENU[p]}"><span>{ikon}</span><b>{label}</b></div>')
-                st.button(label, key=f"btn_{p}", on_click=pergi, args=(p,), use_container_width=True)
+            kolom.button(label, key=f"btn_{p}", on_click=pergi, args=(p,), use_container_width=True)
     if role == "bendahara" and kas_pending: st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
     md('<div class="hdr">Belum Bayar Kas & Belum Absen Hari Ini</div>')
     sudah_bayar = {x["nama"] for x in st.session_state.kas if x["tanggal"] == hari and x["jenis"] == "Masuk" and x.get("status") != "Ditolak"}
