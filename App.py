@@ -28,8 +28,9 @@ def kirim_ke_sheet(data_dict, sheet_tujuan):
     try:
         data_dict['sheet'] = sheet_tujuan
         data_dict['folder_id'] = FOLDER_ID
-        requests.post(APPS_SCRIPT_URL, json=data_dict, timeout=15)
-    except: pass
+        r = requests.post(APPS_SCRIPT_URL, json=data_dict, timeout=25)
+        return r.json()
+    except Exception: return None
 
 @st.cache_data(ttl=15, show_spinner=False)
 def load_sheet_fresh(sheet_name):
@@ -133,7 +134,7 @@ def load_profil_sheet():
     if not df.empty and "nama" in df.columns:
         for _, r in df.iterrows():
             n = normal_nama(r.get("nama", ""))
-            if n: hasil[n] = {"nim": "" if pd.isna(r.get("nim")) else str(r.get("nim")).removesuffix(".0"), "email": "" if pd.isna(r.get("email")) else str(r.get("email")), "foto": None}
+            if n: hasil[n] = {"nim": "" if pd.isna(r.get("nim")) else str(r.get("nim")).removesuffix(".0"), "email": "" if pd.isna(r.get("email")) else str(r.get("email")), "foto": (str(r.get("foto")).strip() if str(r.get("foto")).strip().startswith("https://drive.google.com/") else None)}
     return hasil
 
 def init_state()->None:
@@ -145,6 +146,7 @@ def init_state()->None:
         if k not in st.session_state: st.session_state[k] = f()
     st.session_state.ROLES["FITRA RAMDAN"] = "ketua"; st.session_state.ROLES["SITI ZAHROTUNNAJIAH"] = "bendahara"
 
+WARNA_MENU = {"absensi":"#E24B4B","kas":"#D99A1C","jadwal":"#7C5CE6","matkul":"#1FA58A","pengumuman":"#3B82F6","sandi":"#6B7280"}
 def md(s): st.markdown(s, unsafe_allow_html=True)
 def pergi(p): st.session_state.page = p
 
@@ -192,24 +194,28 @@ button[kind="primary"],button[kind="primaryFormSubmit"]{background:linear-gradie
 [data-testid="stForm"]{background:rgba(22,31,52,.92);border:1px solid #243452!important;border-radius:16px}
 .st-key-nav_bawah{position:fixed!important;bottom:0;left:50%;transform:translateX(-50%);width:100%!important;max-width:480px;background:#0E1630;border-top:1px solid #243452;padding:6px 8px 12px;z-index:999999}
 .st-key-nav_bawah [data-testid="stHorizontalBlock"]{align-items:center}
-.st-key-nav_bawah button{width:100%;border:0!important;background:transparent!important;color:#8FA0BC!important;min-height:44px;padding:0 2px!important}
-.st-key-nav_bawah button p{font-size:11px!important}
-.st-key-nav_bawah button[kind="primary"]{background:transparent!important;color:#60A5FA!important}
-.st-key-nav_bawah .st-key-nav_fab{display:flex;justify-content:center}
-.st-key-nav_bawah .st-key-nav_fab button{width:56px;height:56px;border-radius:50%!important;margin-top:-28px;background:linear-gradient(135deg,#6D5DF6,#8B5CF6)!important;color:#fff!important;box-shadow:0 6px 18px rgba(109,93,246,.55)}
-.st-key-nav_bawah .st-key-nav_fab button p{font-size:30px!important;line-height:1}
+.tile{height:84px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.tile span{font-size:30px;line-height:1}.tile b{font-size:12px}
+.nv{display:flex;flex-direction:column;align-items:center;gap:2px;color:#8FA0BC;font-size:11px;padding:4px 0}.nv.on{color:#60A5FA}
+.fab{width:52px;height:52px;margin:0 auto;border-radius:50%;background:linear-gradient(135deg,#6D5DF6,#8B5CF6);color:#fff;font-size:32px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(109,93,246,.55)}
+[class*="st-key-menu_"],[class*="st-key-nv_"]{position:relative}
+[class*="st-key-menu_"] [data-testid="stButton"],[class*="st-key-nv_"] [data-testid="stButton"]{position:absolute;inset:0}
+[class*="st-key-menu_"] button,[class*="st-key-nv_"] button{position:absolute;inset:0;width:100%;height:100%!important;opacity:0}
+[data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stNumberInput"] input,[data-baseweb="select"]>div{background:#131C30!important;color:#E8EEFA!important;border-color:#243452!important;border-radius:12px!important}
+.stApp label,.stApp [data-testid="stWidgetLabel"] p,.stApp [data-testid="stCaptionContainer"],.stApp [data-testid="stMarkdownContainer"]{color:#E8EEFA}
+[data-testid="stExpander"] details,[data-testid="stFileUploaderDropzone"]{background:#131C30!important;border-color:#243452!important;color:#E8EEFA}
+button[kind="secondary"]{background:#1B2744!important;color:#E8EEFA!important;border:1px solid #2B3B5E!important}
+button[kind="tertiary"]{color:#9DB4FF!important}
 """
-    for k, w in {"absensi":"#E24B4B","kas":"#D99A1C","jadwal":"#7C5CE6","matkul":"#1FA58A","pengumuman":"#3B82F6","sandi":"#6B7280"}.items():
-        css += f".st-key-menu_{k} button{{background:{w}!important;border:0!important;color:#fff!important;width:100%;height:78px;padding:4px 0!important}}"
-        css += f".st-key-menu_{k} button p{{font-size:11px!important;font-weight:800!important;line-height:1.5}}.st-key-menu_{k} button p::first-line{{font-size:24px}}"
     md(f"<style>{css}</style>")
 
 WARNA_AVA = ["#2563EB","#7C3AED","#DB2777","#EA580C","#0D9488","#CA8A04","#4F46E5"]
 def avatar(nama, ukuran=38):
     n = normal_nama(str(nama).split(" (")[0])
     foto = st.session_state.profil.get(n, {}).get("foto")
+    if foto and not foto.startswith(("data:image/", "https://drive.google.com/")): foto = None
     gaya = f"width:{ukuran}px;height:{ukuran}px;font-size:{int(ukuran*.38)}px"
-    if foto: return f'<img class="ava" style="{gaya};object-fit:cover" src="{foto}">'
+    if foto: return f'<img class="ava" style="{gaya};object-fit:cover" src="{aman(foto)}">'
     ini = "".join(x[0] for x in n.split()[:2]) or "?"
     return f'<div class="ava" style="{gaya};background:{WARNA_AVA[sum(map(ord, n)) % len(WARNA_AVA)]}">{aman(ini)}</div>'
 
@@ -224,12 +230,20 @@ def kepala(judul):
 def tag_status(s):
     return f'<span class="tag {dict(Hadir="g", Izin="y", Sakit="y", Alfa="r").get(s, "x")}">{aman(s)}</span>'
 
+IKON_NAV = {
+ "beranda": '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+ "jadwal": '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
+ "matkul": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h6"/>',
+ "sandi": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'}
+
 def nav_bawah():
     with st.container(key="nav_bawah"):
-        item = [("beranda","Beranda","home"),("jadwal","Kelas","menu_book"),("absensi","+",None),("matkul","Tugas","assignment"),("sandi","Profil","person")]
-        for kolom, (p, label, ikon) in zip(st.columns(5), item):
-            if ikon is None: kolom.button("＋", key="nav_fab", on_click=pergi, args=(p,))
-            else: kolom.button(label, icon=f":material/{ikon}:", key=f"nav_{p}", type="primary" if st.session_state.page == p else "tertiary", on_click=pergi, args=(p,))
+        item = [("beranda","Beranda"),("jadwal","Kelas"),("absensi",None),("matkul","Tugas"),("sandi","Profil")]
+        for kolom, (p, label) in zip(st.columns(5), item):
+            with kolom.container(key=f"nv_{p}"):
+                if label is None: md('<div class="fab">＋</div>')
+                else: md(f'<div class="nv {"on" if st.session_state.page == p else ""}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{IKON_NAV[p]}</svg><span>{label}</span></div>')
+                st.button(label or "Absen", key=f"nvb_{p}", on_click=pergi, args=(p,), use_container_width=True)
 
 def menit(s):
     j, m = s.strip().split("."); return int(j) * 60 + int(m)
@@ -267,7 +281,9 @@ def hal_beranda():
     menu = [("absensi","📋","Absen"),("kas","💰","Kas"),("jadwal","📅","Jadwal"),("matkul","📚","Matkul"),("pengumuman","📢","Pengum."),("sandi","👤","Sandi")]
     for baris in (menu[:3], menu[3:]):
         for kolom, (p, ikon, label) in zip(st.columns(3), baris):
-            kolom.button(f"{ikon}  \n{label}", key=f"menu_{p}", on_click=pergi, args=(p,), use_container_width=True)
+            with kolom.container(key=f"menu_{p}"):
+                md(f'<div class="tile" style="background:{WARNA_MENU[p]}"><span>{ikon}</span><b>{label}</b></div>')
+                st.button(label, key=f"btn_{p}", on_click=pergi, args=(p,), use_container_width=True)
     if role == "bendahara" and kas_pending: st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
     md('<div class="hdr">Belum Bayar Kas & Belum Absen Hari Ini</div>')
     sudah_bayar = {x["nama"] for x in st.session_state.kas if x["tanggal"] == hari and x["jenis"] == "Masuk" and x.get("status") != "Ditolak"}
@@ -375,7 +391,9 @@ def hal_absensi():
 def tambah_kas(nama, jenis, jumlah, ket, status):
     data = {"tanggal":hari,"nama":nama,"jenis":jenis,"jumlah":int(jumlah),"ket":ket,"status":status}
     st.session_state.kas.append({**data, "minggu":minggu_key(hari)}); kirim_ke_sheet(dict(data), "KAS")
-def ubah_status(i, s): st.session_state.kas[i]["status"] = s
+def ubah_status(i, s):
+    x = st.session_state.kas[i]; x["status"] = s
+    kirim_ke_sheet({"action":"update_status_kas","tanggal":x["tanggal"],"nama":x["nama"],"jenis":x["jenis"],"jumlah":x["jumlah"],"status":s}, "KAS")
 
 def hal_kas():
     kepala("Kas Kelas Kelompok 5")
@@ -466,6 +484,14 @@ def hal_pengumuman():
         md(f'<div class="card garis" style="display:flex;gap:10px">{avatar(oleh, 36)}<div><div>{aman(p["isi"])}</div><div class="sub">{aman(kaki)}</div></div></div>')
     if st.button("🔄 Refresh", use_container_width=True): st.session_state.pengumuman = load_pengumuman(); st.rerun()
 
+def segarkan_profil():
+    baru = load_profil_sheet()
+    for k, v in baru.items():
+        lama = st.session_state.profil.get(k, {}).get("foto")
+        if not v["foto"] and lama: v["foto"] = lama
+    for k, v in st.session_state.profil.items(): baru.setdefault(k, v)
+    st.session_state.profil = baru
+
 def proses_foto(f):
     raw = f.getvalue(); mime = "image/jpeg"
     try:
@@ -487,7 +513,8 @@ def hal_sandi():
     if up is not None:
         baru = proses_foto(up)
         if baru is None: st.error("Foto terlalu besar.")
-        elif baru != prof["foto"]: prof["foto"] = baru; st.rerun()
+        elif baru != prof["foto"]:
+            prof["foto"] = baru; kirim_ke_sheet({"nama": n, "nim": prof["nim"], "email": prof["email"], "foto_base64": baru}, "PROFIL"); st.rerun()
     with st.form("edit_profil"):
         st.markdown("✏️ **Edit Profil / Update Profil**")
         st.text_input("Nama Lengkap", value=nama.title(), disabled=True, help="Nama dipakai untuk login, ubah lewat Sheet USERS.")
@@ -504,7 +531,7 @@ def hal_sandi():
             elif baru.strip() != ulang.strip(): st.error("Sandi baru tidak sama!")
             else: kirim_ke_sheet({"nama": n, "sandi_baru": baru.strip(), "action": "ganti_sandi"}, "USERS"); st.success("Sandi baru dikirim ke Sheet.")
     if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
-        st.cache_data.clear(); st.session_state.absensi = load_absensi_dari_sheet(); st.session_state.kas = load_kas_dari_sheet(); st.session_state.pengumuman = load_pengumuman(); st.rerun()
+        st.cache_data.clear(); segarkan_profil(); st.session_state.absensi = load_absensi_dari_sheet(); st.session_state.kas = load_kas_dari_sheet(); st.session_state.pengumuman = load_pengumuman(); st.rerun()
     if st.button("🚪 Logout", type="primary", use_container_width=True):
         st.session_state.login = False; st.session_state.nama = ""; pergi("beranda"); st.rerun()
 
