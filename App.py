@@ -1,6 +1,7 @@
 import base64
 import html
 import math
+import re
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -11,9 +12,9 @@ import streamlit as st
 import requests
 import streamlit.components.v1 as components
 
-SHEET_ID = "15syahA4bBaqaX4OGStZKhtattuHfFDNSPstieHyMX24"
+SHEET_ID = "1zXcZ3UH8XYi_52kttomd1YtRXUTGdTzt26TDiuAD1Fc"
 FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
-APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxVfd0_QCyljG5jaUqRAueDw8EnM65RuW-LuMOQLc-o49Hq_Bl6ifbQZjD1U3rBnRCP_w/exec"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzIZuKzc34Tg1sbg0Crve7xn1-E595psSphxdcAZh6OHeWoo-Le7GT9Gws4jjeiW0_o/exec"
 
 # LOGO FIX - GAK PAKE .COM LAGI!
 LOGO_URL = "https://i.ibb.co/bjzH74Xh/logo.jpg"
@@ -39,14 +40,22 @@ def load_sheet_fresh(sheet_name):
         df = pd.read_csv(url)
         df.columns = [str(c).strip().lower() for c in df.columns]
         return df
-    except: return pd.DataFrame()
+    except Exception as e:
+        df = pd.DataFrame(); df.attrs["error"] = str(e)[:200]; return df
 
+BULAN_ID = {"januari":"January","februari":"February","maret":"March","mei":"May","juni":"June","juli":"July","agustus":"August","oktober":"October","desember":"December","agu":"Aug","okt":"Oct","des":"Dec"}
+HARI_NAMA = ("senin","selasa","rabu","kamis","jumat","jum'at","sabtu","minggu","monday","tuesday","wednesday","thursday","friday","saturday","sunday")
+FORMAT_TGL = ("%d-%m-%Y", "%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d", "%m/%d/%Y", "%b %d, %Y", "%B %d, %Y", "%d %b %Y", "%d %B %Y", "%d-%b-%Y")
 def norm_tgl(s):
-    s = str(s).strip().replace("T", " ").split(" ")[0]
-    for f in ("%d-%m-%Y", "%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d", "%m/%d/%Y"):
-        try: return datetime.strptime(s, f).strftime("%d-%m-%Y")
+    t = re.sub(r"(?<=\d)T(?=\d)", " ", str(s).strip())
+    for h in HARI_NAMA:
+        if t.lower().startswith(h): t = t[len(h):].lstrip(" ,"); break
+    kata = [w for w in t.split() if ":" not in w and w.upper() not in ("AM", "PM", "Z")]
+    t = " ".join(BULAN_ID.get(w.lower().strip(","), w) for w in kata)
+    for f in FORMAT_TGL:
+        try: return datetime.strptime(t, f).strftime("%d-%m-%Y")
         except ValueError: pass
-    return s
+    return str(s).strip()
 
 def normal_nama(s): return " ".join(str(s).strip().upper().split())
 def bersihin_sandi(raw):
@@ -99,7 +108,7 @@ def load_kas_dari_sheet():
     return hasil
 
 USERS_FRESH, ROLES_FRESH = load_users_fresh()
-SALDO_AWAL=150_000; RADIUS_KAMPUS_KM=1.0; KAMPUS_LAT=-6.575883; KAMPUS_LON=106.650615
+SALDO_AWAL=0; RADIUS_KAMPUS_KM=1.0; KAMPUS_LAT=-6.575883; KAMPUS_LON=106.650615
 KAMPUS_ALAMAT="Jl. Raya Leuwiliang-Cibungbulang, Cemplang, Cibungbulang, Bogor 16630"
 KODE_ABSEN_PATEN="KELAS5"
 NAMA=["ANDIKA RAMDONI","FITRA RAMDAN","GIRI SETIAWAN","HILYAH MASROFAH","ICA ZAHIRA FADLIKA","JAELANI","LAILA ZAHRA","MUHAMAD FAISAL AKBAR","MUHAMAD SYAHDAN MUZAQI","PUTRI ESA","RASYID SIDIQ","SATRIA ALFARIZA","SITI ZAHROTUNNAJIAH"]
@@ -179,8 +188,6 @@ def inject_css():
 .bar{height:7px;background:#26334D;border-radius:9px;margin-top:9px}.bar span{display:block;height:7px;background:#34D399;border-radius:9px}
 .kotak3{display:flex;gap:8px}.kotak3>div{flex:1;text-align:center;border-radius:12px;padding:10px 4px;background:#17233D;border:1px solid #243452}
 .kotak3 b{display:block;font-size:24px}.kotak3 span{font-size:11px;color:#8FA0BC}
-.orang{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}.orang div{text-align:center;font-size:11px;color:#B7C3D9;width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.orang .ava{margin:0 auto 4px}
 .item{display:flex;gap:10px;align-items:center;font-size:13px;padding:8px 0;border-bottom:1px solid #243452}.item:last-child{border:0}
 .item .isi{flex:1;min-width:0}.item small{color:#8FA0BC;display:block;font-size:11px}
 .kelas{border-left:4px solid var(--w,#6D5DF6)}
@@ -200,9 +207,32 @@ button[kind="primary"],button[kind="primaryFormSubmit"]{background:linear-gradie
 button[kind="secondary"]{background:#1B2744!important;color:#E8EEFA!important;border:1px solid #2B3B5E!important}
 button[kind="tertiary"]{color:#9DB4FF!important}
 """
+    css += '''
+.orang{display:flex;gap:10px;justify-content:space-between;margin-top:12px}.orang>div{flex:1;text-align:center;min-width:0}
+.nm{font-size:13px;margin-top:6px;color:#E8EEFA}
+.pil{display:inline-block;background:rgba(248,113,113,.14);color:#F87171;border-radius:8px;padding:2px 6px;font-size:10px;margin-top:4px;white-space:nowrap}
+.dot{position:absolute;top:0;right:0;width:13px;height:13px;border-radius:50%;background:#EF4444;border:2px solid #131C30}
+.kode{width:46px;height:46px;border-radius:12px;background:#2B2F7A;color:#A5B4FF;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.tag.p{background:rgba(139,92,246,.22);color:#C4B5FD}
+.kelas.sorot{border-color:#7C5CE6;box-shadow:0 0 0 1px #7C5CE6,0 0 18px rgba(124,92,230,.35)}
+.kodebar{display:flex;justify-content:space-between;align-items:center;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.35);color:#4ADE80;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px}
+.item.big{padding:12px 0}.item.big b{font-size:16px}.item.big small{font-size:13px}.kanan2{text-align:right}
+.garis2{height:1px;background:#243452;margin:8px 0}.duo2{display:flex;gap:12px}.duo2>div{flex:1}.pisah{flex:none!important;width:1px;background:#243452}
+[class*="st-key-kartu_"]{background:rgba(22,31,52,.92);border:1px solid #243452;border-radius:16px;padding:14px;margin-bottom:8px}
+.stApp [class*="st-key-ver_"] button{background:rgba(34,197,94,.14)!important;color:#4ADE80!important;border:1px solid #166534!important}
+.stApp [class*="st-key-tol_"] button{background:rgba(239,68,68,.14)!important;color:#F87171!important;border:1px solid #7F1D1D!important}
+.stDownloadButton button{background:#0F1830!important;border:1px solid #243452!important;color:#E8EEFA!important;justify-content:flex-start!important;font-weight:600!important}
+[data-testid="stFormSubmitButton"]{display:flex;justify-content:flex-end}
+.frame{width:124px;height:124px;box-shadow:0 0 28px rgba(99,102,241,.55)}
+.st-key-foto_profil{margin:-24px auto 6px;max-width:170px}
+.st-key-foto_profil [data-testid="stFileUploaderDropzone"]{background:transparent!important;border:0!important;padding:0!important;justify-content:center}
+.st-key-foto_profil [data-testid="stFileUploaderDropzoneInstructions"],.st-key-foto_profil [data-testid="stFileUploaderFile"]{display:none!important}
+.st-key-foto_profil [data-testid="stFileUploaderDropzone"] button{font-size:0!important;background:linear-gradient(90deg,#3B6FE8,#8B5CF6)!important;color:#fff!important;border:0!important;border-radius:999px!important;padding:6px 16px!important;min-height:0!important}
+.st-key-foto_profil [data-testid="stFileUploaderDropzone"] button::after{content:"📷 Ganti Foto";font-size:13px;font-weight:700}
+'''
     from urllib.parse import quote
     for p, (ikon, w) in {"absensi":("📋","#E24B4B"),"kas":("💰","#D99A1C"),"jadwal":("📅","#7C5CE6"),"matkul":("📚","#1FA58A"),"pengumuman":("📢","#3B82F6"),"sandi":("👤","#6B7280")}.items():
-        css += f'.stApp .st-key-btn_{p} button{{background:{w}!important;border:0!important;width:100%!important;height:84px!important;flex-direction:column!important;gap:4px;border-radius:16px!important;box-shadow:0 6px 14px rgba(0,0,0,.3)}}.stApp .st-key-btn_{p} button::before{{content:"{ikon}";font-size:30px;line-height:1}}.stApp .st-key-btn_{p} button p{{font-size:12px!important;font-weight:800;color:#fff!important}}'
+        css += f'.stApp .st-key-btn_{p} button{{background:{w}!important;border:0!important;width:100%!important;height:84px!important;flex-direction:column!important;gap:4px;border-radius:16px!important;box-shadow:0 6px 14px rgba(0,0,0,.3)}}.stApp .st-key-btn_{p} button::before{{content:url("data:image/svg+xml,{quote(svg_menu(p))}");width:30px;height:30px;line-height:0}}.stApp .st-key-btn_{p} button p{{font-size:12px!important;font-weight:800;color:#fff!important}}'
     aktif = st.session_state.get("page", "beranda")
     for p, jalur in IKON_NAV.items():
         warna = "#60A5FA" if aktif == p else "#8FA0BC"
@@ -231,13 +261,24 @@ def kepala(judul):
     b.markdown(f"### {judul}")
 
 def tag_status(s):
-    return f'<span class="tag {dict(Hadir="g", Izin="y", Sakit="y", Alfa="r").get(s, "x")}">{aman(s)}</span>'
+    return f'<span class="tag {dict(Hadir="g", Izin="y", Sakit="y", Alfa="r").get(s, "r")}">{aman(s)}</span>'
+
+def svg_menu(p):
+    return f"<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>{IKON_MENU[p].replace(chr(34), chr(39))}</svg>"
 
 IKON_NAV = {
  "beranda": '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
  "jadwal": '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
  "matkul": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 12h6M9 16h6"/>',
  "sandi": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'}
+
+IKON_MENU = {
+ "absensi": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+ "kas": '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+ "jadwal": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01"/>',
+ "matkul": IKON_NAV["jadwal"],
+ "pengumuman": '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 7a7 7 0 0 1 0 10"/>',
+ "sandi": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'}
 
 def nav_bawah():
     with st.container(key="nav_bawah"):
@@ -253,19 +294,37 @@ def sedang_berlangsung(j):
     try: a, b = j["Jam"].split("-"); return menit(a) <= now.hour * 60 + now.minute < menit(b)
     except Exception: return False
 
-def kartu_kelas(j, warna="#6D5DF6", berlangsung=False):
-    ekstra = ' <span class="tag g">● Berlangsung</span>' if berlangsung else ""
-    return f'<div class="card kelas" style="--w:{warna}"><div class="baris"><b>{aman(j["Jam"])}</b><span><span class="tag">{aman(j["Ruang"])}</span>{ekstra}</span></div><b style="font-size:15px">{aman(j["Matkul"])}</b><div class="sub">{aman(j["Dosen"])}</div></div>'
+def kartu_kelas(j, warna="#6D5DF6", status=None):
+    pill = {"berlangsung": '<span class="tag p">● Berlangsung</span>', "berikutnya": '<span class="tag">● Berikutnya</span>'}.get(status, "")
+    sorot = " sorot" if status == "berlangsung" else ""
+    return f'<div class="card kelas{sorot}" style="--w:{warna}"><div class="baris"><b style="font-size:21px">{aman(j["Jam"])}</b>{pill}</div><div style="font-size:18px;font-weight:700;margin-top:2px">{aman(j["Matkul"])}</div><div class="sub">{aman(j["Dosen"])}</div></div>'
 
-def daftar_orang(judul, daftar):
-    isi = "".join(f'<div>{avatar(n, 40)}{aman(n.split()[0].title())}</div>' for n in daftar[:4])
-    if len(daftar) > 4: isi += f'<div><div class="ava" style="width:40px;height:40px;background:#334155;font-size:13px">+{len(daftar)-4}</div>lainnya</div>'
-    md(f'<div class="card"><b>{judul}</b> <span class="tag x">{len(daftar)}</span><div class="orang">{isi or "<span class=sub>Semua sudah ✅</span>"}</div></div>')
+def kartu_hari_ini(j):
+    return f'<div class="card" style="display:flex;align-items:center;gap:12px"><div class="kode">&lt;/&gt;</div><div style="flex:1;min-width:0"><b style="font-size:16px">{aman(j["Matkul"])}</b><div class="sub">{aman(j["Jam"].replace(".", ":"))} • {aman(j["Ruang"])}</div></div><span style="color:#8FA0BC;font-size:24px">›</span></div>'
+
+def status_jadwal(daftar):
+    now = sekarang(); hasil = []; ada = False
+    for j in daftar:
+        if sedang_berlangsung(j): hasil.append("berlangsung"); continue
+        try: mulai = menit(j["Jam"].split("-")[0])
+        except Exception: mulai = None
+        hari_ini = now.weekday() == {"KAMIS": 3, "SABTU": 5}.get(j["Hari"], -1)
+        if hari_ini and mulai is not None and mulai > now.hour * 60 + now.minute and not ada: hasil.append("berikutnya"); ada = True
+        else: hasil.append(None)
+    return hasil
+
+def baris_orang(nama, sub, kanan):
+    return f'<div class="item big">{avatar(nama, 48)}<div class="isi"><b>{aman(nama.title())}</b><small>{aman(sub)}</small></div><div class="kanan2">{kanan}</div></div>'
+
+def daftar_orang(judul, daftar, pill):
+    isi = "".join(f'<div><div style="position:relative;width:52px;margin:0 auto">{avatar(n, 52)}<i class="dot"></i></div><div class="nm">{aman(n.split()[0].title())}</div><span class="pil">{pill}</span></div>' for n in daftar[:4])
+    lebih = f'<div class="sub" style="margin-top:8px">+{len(daftar)-4} lainnya</div>' if len(daftar) > 4 else ""
+    md(f'<div class="card"><b>{judul}</b><div class="orang">{isi or "<span class=sub>Semua sudah ✅</span>"}</div>{lebih}</div>')
 
 def hal_beranda():
     nama = st.session_state.nama; depan = nama.split()[0].title(); n = len(NAMA)
-    md(f'<div class="top">{brand()}<div class="kanan">🔔 {avatar(nama, 36)}</div></div>')
-    md(f'<div class="sapa">Halo, {aman(depan)} {role_info["badge"].split()[0]}</div><div class="sub">Siap kelas hari ini? Cek kas & tugasmu.</div>')
+    md(f'<div class="top">{brand()}<div class="kanan">🔔 {avatar(nama, 38)}</div></div>')
+    md(f'<div class="sapa">Halo, {aman(depan)} {role_info["badge"].split()[0]}</div><div class="sub">Siap kelas hari ini?<br>Cek kas & tugasmu.</div>')
     cari = st.text_input("Cari", key="cari", placeholder="🔍 Cari kelas, materi, tugas...", label_visibility="collapsed").strip().lower()
     if cari:
         hit = [j for j in JADWAL_KAMIS + JADWAL_SABTU if cari in f'{j["Matkul"]} {j["Dosen"]}'.lower()]
@@ -277,7 +336,7 @@ def hal_beranda():
         return
     n_hadir = sum(x["status"] == "Hadir" for x in absen_hari_ini); n_izin = sum(x["status"] in ("Izin","Sakit") for x in absen_hari_ini)
     n_alfa = n - n_hadir - n_izin; persen = round(n_hadir / n * 100)
-    md(f'<div class="card hero"><div style="flex:1"><div class="sub" style="color:#C7D2FE">Kehadiran hari ini</div><div class="besar">{n_hadir} dari {n}</div><div class="sub" style="color:#C7D2FE">Hadir {n_hadir} • Izin/Sakit {n_izin} • Alfa/Belum {n_alfa}</div><div class="bar"><span style="width:{persen}%"></span></div></div><div class="ring" style="--p:{persen}"><b>{persen}%</b></div></div>')
+    md(f'<div class="card hero"><div style="flex:1;min-width:0"><div class="besar">{n_hadir} dari {n}</div><div class="sub" style="color:#C7D2FE">Siswa hadir hari ini</div><div class="bar"><span style="width:{persen}%"></span></div><div class="baris" style="justify-content:flex-start;gap:16px;color:#C7D2FE;margin-top:8px"><span>🟢 Hadir {n_hadir}</span><span>🟡 Izin {n_izin}</span><span>🔴 Alfa {n_alfa}</span></div></div><div class="ring" style="--p:{persen}"><b>{persen}%</b></div></div>')
     menu = [("absensi","📋","Absen"),("kas","💰","Kas"),("jadwal","📅","Jadwal"),("matkul","📚","Matkul"),("pengumuman","📢","Pengum."),("sandi","👤","Sandi")]
     for baris in (menu[:3], menu[3:]):
         for kolom, (p, ikon, label) in zip(st.columns(3), baris):
@@ -285,18 +344,16 @@ def hal_beranda():
     if role == "bendahara" and kas_pending: st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
     md('<div class="hdr">Belum Bayar Kas & Belum Absen Hari Ini</div>')
     sudah_bayar = {x["nama"] for x in st.session_state.kas if x["tanggal"] == hari and x["jenis"] == "Masuk" and x.get("status") != "Ditolak"}
-    daftar_orang("💸 Belum Bayar Kas", [x for x in NAMA if x not in sudah_bayar])
+    daftar_orang("<span class='merah'>⚠️</span> Belum Bayar Kas", [x for x in NAMA if x not in sudah_bayar], "Belum bayar")
     sudah_absen = {x["nama"] for x in absen_hari_ini}
-    daftar_orang("🕘 Belum Absen Hari Ini", [x for x in NAMA if x not in sudah_absen])
+    daftar_orang("<span class='merah'>❌</span> Belum Absen Hari Ini", [x for x in NAMA if x not in sudah_absen], "Belum absen")
     wd = sekarang().weekday()
-    if wd == 3: judul, daftar = "Kelas Hari Ini (Kamis)", JADWAL_KAMIS
-    elif wd == 5: judul, daftar = "Kelas Hari Ini (Sabtu)", JADWAL_SABTU
-    elif wd in (4,): judul, daftar = "Kelas Berikutnya (Sabtu)", JADWAL_SABTU
+    if wd == 3: judul, daftar = "Kelas Hari Ini", JADWAL_KAMIS
+    elif wd == 5: judul, daftar = "Kelas Hari Ini", JADWAL_SABTU
+    elif wd == 4: judul, daftar = "Kelas Berikutnya (Sabtu)", JADWAL_SABTU
     else: judul, daftar = "Kelas Berikutnya (Kamis)", JADWAL_KAMIS
     a, b = st.columns([3, 2], vertical_alignment="center"); a.markdown(f"**{judul}**"); b.button("Lihat Semua ›", key="lihat", type="tertiary", on_click=pergi, args=("jadwal",))
-    for j in daftar[:2]: md(kartu_kelas(j, berlangsung=sedang_berlangsung(j)))
-    if st.session_state.pengumuman:
-        p = st.session_state.pengumuman[-1]; md(f'<div class="card garis">📢 {aman(p["isi"])}<div class="sub">{aman(p["tanggal"])}</div></div>')
+    for j in daftar[:2]: md(kartu_hari_ini(j))
 
 GPS_HTML = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 body{margin:0;font-family:"Source Sans Pro",system-ui,sans-serif}
@@ -337,6 +394,7 @@ def simpan_absen(nama, status, jarak, ket, foto=None):
 
 def sudah_ada_absen():
     load_sheet_fresh.clear()
+    if load_sheet_fresh("ABSENSI").attrs.get("error"): return None
     for x in load_absensi_dari_sheet():
         if x["tanggal"] == hari and x["nama"] == st.session_state.nama:
             if not any(y["tanggal"] == hari and y["nama"] == x["nama"] for y in st.session_state.absensi): st.session_state.absensi.append(x)
@@ -345,6 +403,7 @@ def sudah_ada_absen():
 
 def sudah_ada_bayar():
     load_sheet_fresh.clear()
+    if load_sheet_fresh("KAS").attrs.get("error"): return None
     for x in load_kas_dari_sheet():
         if x["tanggal"] == hari and x["nama"] == st.session_state.nama and x["jenis"] == "Masuk" and x.get("status") != "Ditolak":
             if not any(y["tanggal"] == hari and y["nama"] == x["nama"] and y["jenis"] == "Masuk" and y.get("status") != "Ditolak" for y in st.session_state.kas): st.session_state.kas.append(x)
@@ -353,24 +412,32 @@ def sudah_ada_bayar():
 
 def hal_absensi():
     kepala("Presensi & Kehadiran")
-    md(f'<div class="card"><div class="baris"><span>🟩 KODE ABSEN: <b>{KODE_ABSEN_PATEN}</b></span><span class="tag g">Aktif</span></div></div>')
+    md(f'<div class="kodebar"><span>🪪 KODE ABSEN: <b>{KODE_ABSEN_PATEN}</b></span><span class="tag g">Aktif</span></div>')
     kode = st.text_input("Kode Absen", placeholder="Masukkan kode absen").strip().upper()
-    foto = st.camera_input("📸 Kamera Selfie")
-    if foto is not None: st.success("Foto berhasil diambil ✓")
-    loc = buat_tombol_gps()(key="gps", default=None)
+    md('<div class="hdr" style="margin:4px 0 6px">Camera Selfie</div>')
+    foto = st.camera_input("Camera Selfie", label_visibility="collapsed")
+    if foto is not None:
+        md(f'<div class="card" style="display:flex;gap:12px;align-items:center"><span style="font-size:28px">📷</span><div><b>Foto Berhasil Diambil <span class="hijau">✓</span></b><div class="sub">{sekarang().strftime("%d-%m-%Y %H:%M")}</div></div></div>')
+    with st.container(key="kartu_lokasi"):
+        info = st.empty()
+        loc = buat_tombol_gps()(key="gps", default=None)
+        jarak = jarak_km(float(loc["latitude"]), float(loc["longitude"]), KAMPUS_LAT, KAMPUS_LON) if loc and loc.get("latitude") is not None else None
+        if jarak is None: teks = "📍 Lokasi belum terdeteksi"
+        elif jarak <= RADIUS_KAMPUS_KM: teks = f"📍 Lokasi Kampus Terdeteksi • <b>{jarak:.2f} km</b>"
+        else: teks = f"📍 Di luar jangkauan kampus • <b class='merah'>{jarak:.2f} km</b>"
+        info.markdown(f'<div style="font-size:14px;margin-bottom:8px">{teks}</div>', unsafe_allow_html=True)
     status_saya = next((x["status"] for x in absen_hari_ini if x["nama"] == st.session_state.nama), None)
     if status_saya: st.success(f"Status kehadiranmu hari ini: **{status_saya}**")
-    elif loc and loc.get("latitude") is not None:
-        jarak = jarak_km(float(loc["latitude"]), float(loc["longitude"]), KAMPUS_LAT, KAMPUS_LON)
-        if jarak > RADIUS_KAMPUS_KM: st.error(f"📍 Di luar jangkauan kampus ({jarak:.2f} km).")
+    elif jarak is None: st.caption("Isi kode, ambil foto, lalu tekan IZINKAN LOKASI & ABSEN.")
+    elif jarak <= RADIUS_KAMPUS_KM:
+        if kode != KODE_ABSEN_PATEN: st.warning("Isi kode absen yang benar, absen otomatis tercatat setelah itu.")
+        elif foto is None: st.warning("Ambil foto selfie dulu, absen otomatis tercatat setelah itu.")
         else:
-            md(f'<div class="card">📍 Lokasi Kampus Terdeteksi • <b>{jarak:.2f} km</b></div>')
-            if kode != KODE_ABSEN_PATEN: st.warning("Isi kode absen yang benar, absen otomatis tercatat setelah itu.")
-            elif foto is None: st.warning("Ambil foto selfie dulu, absen otomatis tercatat setelah itu.")
+            ada = sudah_ada_absen()
+            if ada is None: st.error("Sheet gagal dibaca, absen ditahan supaya tidak tercatat dobel. Coba lagi sebentar.")
             else:
-                if not sudah_ada_absen(): simpan_absen(st.session_state.nama, "Hadir", round(jarak, 2), "GPS + Foto Kamera Langsung", encode_foto(foto))
+                if not ada: simpan_absen(st.session_state.nama, "Hadir", round(jarak, 2), "GPS + Foto Kamera Langsung", encode_foto(foto))
                 st.rerun()
-    else: st.caption("Isi kode, ambil foto, lalu tekan IZINKAN LOKASI & ABSEN.")
     if role == "ketua":
         with st.expander("👑 Klaim Izin / Alfa (Ketua)"):
             with st.form("klaim_form"):
@@ -379,11 +446,10 @@ def hal_absensi():
                     simpan_absen(target, status, "-", ket.strip() or f"Diklaim Ketua ({status})"); st.rerun()
     peta = {x["nama"]: x for x in absen_hari_ini}
     data = [{"Tanggal":hari,"Nama":n,"Status":peta[n]["status"] if n in peta else "Belum Absen","Jam":peta[n]["jam"] if n in peta else "-","Keterangan":peta[n]["keterangan"] if n in peta else "-"} for n in NAMA]
-    hitung = lambda s: sum(x["Status"] == s for x in data)
+    hadir = sum(x["Status"] == "Hadir" for x in data); izin = sum(x["Status"] in ("Izin","Sakit") for x in data); alfa = len(NAMA) - hadir - izin
     md('<div class="hdr">Presensi Siswa</div>')
-    md(f'<div class="kotak3"><div><b class="hijau">{hitung("Hadir")}</b><span>Hadir</span></div><div><b class="kuning">{hitung("Izin")}</b><span>Izin</span></div><div><b class="merah">{hitung("Alfa")}</b><span>Alfa</span></div><div><b>{hitung("Belum Absen")}</b><span>Belum</span></div></div>')
-    isi = "".join(f'<div class="item">{avatar(x["Nama"])}<div class="isi"><b>{aman(x["Nama"].title())}</b><small>{aman(x["Jam"]) if x["Jam"] != "-" else "-"}</small></div>{tag_status(x["Status"])}</div>' for x in data)
-    md(f'<div class="card" style="margin-top:10px">{isi}</div>')
+    md(f'<div class="kotak3"><div><b class="hijau">{hadir}</b><span>Hadir</span></div><div><b class="kuning">{izin}</b><span>Izin</span></div><div><b class="merah">{alfa}</b><span>Alfa</span></div></div>')
+    md('<div style="margin-top:6px">' + "".join(baris_orang(x["Nama"], x["Nama"].split()[0].title() if x["Jam"] == "-" else f'{x["Nama"].split()[0].title()} • {x["Jam"]}', tag_status(x["Status"])) for x in data) + '</div>')
     st.download_button("⬇️ Unduh CSV", pd.DataFrame(data).to_csv(index=False).encode("utf-8"), f"absen_{hari}.csv", "text/csv", use_container_width=True)
 
 def tambah_kas(nama, jenis, jumlah, ket, status):
@@ -395,13 +461,13 @@ def ubah_status(i, s):
 
 def hal_kas():
     kepala("Kas Kelas Kelompok 5")
-    md(f'<div class="card"><div class="sub">Saldo Kas</div><div class="besar">{format_rp(saldo)}</div><div class="baris"><span>＋ Masuk: <b class="hijau">{format_rp(total_masuk)}</b></span><span>－ Keluar: <b class="merah">{format_rp(total_keluar)}</b></span></div></div>')
+    md(f'<div class="card"><div class="sub">Saldo Kas</div><div class="besar" style="font-size:34px">{format_rp(saldo)}</div><div class="garis2"></div><div class="duo2"><div><span class="hijau">＋</span> <span class="sub">Masuk:</span><br><b class="hijau" style="font-size:18px">{format_rp(total_masuk)}</b></div><div class="pisah"></div><div><span class="merah">－</span> <span class="sub">Keluar:</span><br><b class="merah" style="font-size:18px">{format_rp(total_keluar)}</b></div></div></div>')
     if kas_pending:
-        with st.container(border=True):
-            st.markdown(f"⏳ **Menunggu Verifikasi ({len(kas_pending)})**")
+        with st.container(key="kartu_pending"):
+            md(f'<div class="baris"><b>Menunggu Verifikasi ({len(kas_pending)})</b><span class="sub" style="font-size:18px">›</span></div>')
             for i, x in enumerate(st.session_state.kas):
                 if x.get("status") != "Menunggu Verifikasi": continue
-                md(f'<div class="item">{avatar(x["nama"])}<div class="isi"><b>{aman(x["nama"].title())}</b><small>{aman(x["ket"])}</small></div><b class="hijau">+{format_rp(x["jumlah"])}</b></div>')
+                md(baris_orang(x["nama"], x["ket"], f'<b class="hijau" style="font-size:16px">+{format_rp(x["jumlah"])}</b>'))
                 if role == "bendahara":
                     a, b = st.columns(2)
                     a.button("✓ Terima", key=f"ver_{i}", on_click=ubah_status, args=(i,"Terverifikasi"), use_container_width=True)
@@ -417,16 +483,22 @@ def hal_kas():
                 jml = st.number_input("Nominal", 500, step=500, value=10000); ket = st.text_input("Keperluan")
                 if st.form_submit_button("Simpan", type="primary"): tambah_kas(st.session_state.nama, "Keluar", jml, ket.strip() or "Pengeluaran", "Terverifikasi"); st.rerun()
     if udah_bayar_hari_ini: st.info("Kas hari ini sudah dikirim.")
-    elif st.button("💳 BAYAR KAS Rp 2.000", type="primary", use_container_width=True):
-        if not sudah_ada_bayar(): tambah_kas(st.session_state.nama, "Masuk", 2000, "Kas Harian", "Terverifikasi" if role == "bendahara" else "Menunggu Verifikasi")
-        st.rerun()
+    elif st.button("💰 BAYAR KAS Rp 2.000", type="primary", use_container_width=True):
+        ada = sudah_ada_bayar()
+        if ada is None: st.error("Sheet gagal dibaca, pembayaran ditahan supaya tidak tercatat dobel. Coba lagi sebentar.")
+        else:
+            if not ada: tambah_kas(st.session_state.nama, "Masuk", 2000, "Kas Harian", "Terverifikasi" if role == "bendahara" else "Menunggu Verifikasi")
+            st.rerun()
     md('<div class="hdr">Riwayat Transaksi</div>')
     isi = ""
     for x in list(reversed(st.session_state.kas))[:20]:
         masuk = x["jenis"] == "Masuk"; st_ = x["status"]
         warna = "g" if st_ == "Terverifikasi" else "y" if st_ == "Menunggu Verifikasi" else "r"
-        isi += f'<div class="item">{avatar(x["nama"])}<div class="isi"><b>{aman(x["nama"].title())}</b><small>{aman(x["ket"])} • {aman(x["tanggal"])}</small></div><div style="text-align:right"><b class="{"hijau" if masuk else "merah"}">{"+" if masuk else "-"}{format_rp(x["jumlah"])}</b><br><span class="tag {warna}">{aman(st_)}</span></div></div>'
-    md(f'<div class="card">{isi or "<span class=sub>Belum ada transaksi.</span>"}</div>')
+        isi += baris_orang(x["nama"], x["ket"], f'<b class="{"hijau" if masuk else "merah"}" style="font-size:16px">{"+" if masuk else "-"}{format_rp(x["jumlah"])}</b><br><span class="tag {warna}">{aman(st_)}</span>')
+    sudah = {x["nama"] for x in st.session_state.kas if x["tanggal"] == hari and x["jenis"] == "Masuk" and x.get("status") != "Ditolak"}
+    for n_ in NAMA:
+        if n_ not in sudah: isi += baris_orang(n_, "Tunggakan", '<span class="tag r">- Belum Bayar</span>')
+    md(f'<div>{isi}</div>')
 
 def hal_jadwal():
     kepala("Jadwal Kuliah K-5")
@@ -434,11 +506,15 @@ def hal_jadwal():
     pilih = st.segmented_control("Hari", ["Kamis (Gabung)","Sabtu (Offline)","Ujian"], default="Sabtu (Offline)" if wd in (4, 5) else "Kamis (Gabung)", label_visibility="collapsed")
     if pilih == "Ujian": md('<div class="card sub">Belum ada jadwal ujian.</div>'); return
     daftar = JADWAL_SABTU if pilih == "Sabtu (Offline)" else JADWAL_KAMIS
-    for i, j in enumerate(daftar): md(kartu_kelas(j, ["#6D5DF6","#2DD4BF","#F59E0B","#F472B6"][i % 4], sedang_berlangsung(j)))
+    if pilih == "Sabtu (Offline)": md('<div class="card" style="font-weight:700;color:#A8B5CA">🗓️ SABTU (OFFLINE - RUANG 4)</div>')
+    for j, st_, w in zip(daftar, status_jadwal(daftar), ["#6D5DF6","#2DD4BF","#EC4899","#F59E0B"]): md(kartu_kelas(j, w, st_))
+
+def ikon_file(nama):
+    return {"pdf":"📕","zip":"🗜️","pptx":"📙","ppt":"📙","xlsx":"📗","xls":"📗","docx":"📘","doc":"📘","png":"🖼️","jpg":"🖼️","jpeg":"🖼️"}.get(nama.lower().rsplit(".", 1)[-1], "📄")
 
 def hal_matkul():
     kepala("Mata Kuliah & Materi")
-    cari = st.text_input("Cari", placeholder="🔍 Cari matkul, modul, tugas...", label_visibility="collapsed", key="cari_matkul").lower()
+    cari = st.text_input("Cari", placeholder="🔍 Cari materi, modul, tugas...", label_visibility="collapsed", key="cari_matkul").lower()
     saya = [m for m in st.session_state.matkul_tersimpan if m["pemilik"] == st.session_state.nama or role == "ketua"]
     semua = JADWAL_SABTU[:1] + JADWAL_KAMIS + JADWAL_SABTU[1:]
     nama_jadwal = {j["Matkul"] for j in semua}
@@ -446,10 +522,13 @@ def hal_matkul():
     for i, j in enumerate(semua):
         catatan = [m for m in saya if m["matkul"] == j["Matkul"]]; berkas = [f for m in catatan for f in m["files"]]
         if cari and cari not in " ".join([j["Matkul"], j["Dosen"]] + [f["name"] for f in berkas]).lower(): continue
-        isi = "".join(f'<div class="sub">📝 {aman(m["catatan"])}</div>' for m in catatan if m["catatan"])
-        md(f'<div class="card"><b>{aman(j["Matkul"])}</b><div class="sub">Dosen: {aman(j["Dosen"])} • {aman(j["Hari"].title())} {aman(j["Jam"])}</div>{isi}</div>')
-        for n, f in enumerate(berkas): st.download_button(f"📎 {f['name']}", f["data"], f["name"], f["mime"], key=f"dl_{i}_{n}", use_container_width=True)
-    with st.expander("＋ Tambah File / Materi"):
+        with st.container(key=f"kartu_mk_{i}"):
+            catat = "".join(f'<div class="sub">📝 {aman(m["catatan"])}</div>' for m in catatan if m["catatan"])
+            md(f'<b style="font-size:17px">{aman(j["Matkul"])}</b><div class="sub">Dosen: {aman(j["Dosen"])}</div>{catat}')
+            for n, f in enumerate(berkas): st.download_button(f"{ikon_file(f['name'])} {f['name']}", f["data"], f["name"], f["mime"], key=f"dl_{i}_{n}", use_container_width=True)
+            if not berkas: md('<div class="sub" style="margin-top:6px">Belum ada materi.</div>')
+    st.button("＋ Tambah File / Materi", type="primary", use_container_width=True, on_click=lambda: st.session_state.update(tambah=not st.session_state.get("tambah", False)))
+    if st.session_state.get("tambah"):
         opsi = [j["Matkul"] for j in JADWAL_SABTU + JADWAL_KAMIS] + ["Custom / Lainnya"]
         pilih = st.selectbox("Mata kuliah", opsi)
         with st.form("matkul_form", clear_on_submit=True):
@@ -462,24 +541,23 @@ def hal_matkul():
                 if not nm.strip(): st.error("Nama matkul wajib diisi.")
                 else:
                     lampiran = [{"name":f.name,"mime":f.type or "application/octet-stream","data":f.getvalue()} for f in up or [] if len(f.getvalue()) <= 10*1024*1024]
-                    st.session_state.matkul_tersimpan.append({"pemilik":st.session_state.nama,"hari":h,"jam":jm,"matkul":nm.strip(),"dosen":ds,"ruang":rg,"catatan":cat.strip(),"files":lampiran}); st.rerun()
+                    st.session_state.matkul_tersimpan.append({"pemilik":st.session_state.nama,"hari":h,"jam":jm,"matkul":nm.strip(),"dosen":ds,"ruang":rg,"catatan":cat.strip(),"files":lampiran}); st.session_state.tambah = False; st.rerun()
 
 def hal_pengumuman():
     kepala("Pengumuman Kelas")
-    tab = st.segmented_control("Kategori", ["Semua","Penting","Akademik","Kas"], default="Semua", label_visibility="collapsed") or "Semua"
     if role == "ketua":
-        with st.form("posting", clear_on_submit=True):
-            st.markdown("👑 **Buat Pengumuman Baru**")
-            isi = st.text_area("Isi", placeholder="Tulis pengumuman kelas di sini...", label_visibility="collapsed")
-            kat = st.selectbox("Kategori", ["Penting","Akademik","Kas"])
-            if st.form_submit_button("Posting", type="primary") and isi.strip():
-                data = {"tanggal":hari,"isi":isi.strip(),"oleh":f"{st.session_state.nama.title()} (Ketua)","kategori":kat}
-                st.session_state.pengumuman.append(data); kirim_ke_sheet({**data, "judul":"Pengumuman"}, "PENGUMUMAN"); st.rerun()
+        with st.container(key="kartu_post"):
+            with st.form("posting", clear_on_submit=True, border=False):
+                st.markdown("👑 **Buat Pengumuman Baru**")
+                a, b = st.columns([1, 4])
+                a.markdown(avatar(st.session_state.nama, 44), unsafe_allow_html=True)
+                isi = b.text_area("Isi", placeholder="Tulis pengumuman kelas di sini...", label_visibility="collapsed", height=110)
+                if st.form_submit_button("Posting", type="primary") and isi.strip():
+                    data = {"tanggal":hari,"isi":isi.strip(),"oleh":f"{st.session_state.nama.title()} (Ketua)","kategori":"Umum"}
+                    st.session_state.pengumuman.append(data); kirim_ke_sheet({**data, "judul":"Pengumuman"}, "PENGUMUMAN"); st.rerun()
     for p in reversed(st.session_state.pengumuman):
-        if tab != "Semua" and p["kategori"] != tab: continue
-        oleh = p["oleh"] or "Pengurus"
-        kaki = " • ".join(x for x in (p["tanggal"], "Oleh: " + oleh) if x)
-        md(f'<div class="card garis" style="display:flex;gap:10px">{avatar(oleh, 36)}<div><div>{aman(p["isi"])}</div><div class="sub">{aman(kaki)}</div></div></div>')
+        oleh = p["oleh"] or "Pengurus"; depan = oleh.split(" (")[0].split()[0].title()
+        md(f'<div class="card" style="display:flex;gap:12px">{avatar(oleh, 44)}<div style="min-width:0"><b style="font-size:16px">{aman(depan)}</b><div style="margin-top:2px">📢 {aman(p["isi"])}</div><div class="sub" style="margin-top:4px">{aman(p["tanggal"])}</div></div></div>')
     if st.button("🔄 Refresh", use_container_width=True): st.session_state.pengumuman = load_pengumuman(); st.rerun()
 
 def umpan_balik(r):
@@ -513,14 +591,15 @@ def hal_sandi():
     kepala("Profil & Keamanan")
     nama = st.session_state.nama; n = normal_nama(nama)
     prof = st.session_state.profil.setdefault(n, {"nim": "", "email": "", "foto": None})
-    md(f'<div class="card" style="text-align:center"><div class="frame">{avatar(nama, 90)}</div><div class="judul">{aman(nama)}</div><span class="tag y">{role_info["badge"]}</span><div class="sub">{role_info["label"]} • Mahasiswa ITB Vinus Bogor</div><div class="sub hijau">✔ Akun Terverifikasi</div></div>')
+    md(f'<div style="text-align:center"><div class="frame" style="margin:6px auto 0">{avatar(nama, 118)}</div></div>')
     if st.session_state.get("pesan"): jenis, teks = st.session_state.pop("pesan"); getattr(st, jenis)(teks)
-    up = st.file_uploader("📷 Ganti Foto", type=["jpg","jpeg","png","webp"])
+    up = st.file_uploader("Ganti Foto", type=["jpg","jpeg","png","webp"], key="foto_profil", label_visibility="collapsed")
     if up is not None:
         baru = proses_foto(up)
         if baru is None: st.error("Foto terlalu besar.")
         elif baru != prof["foto"]:
             prof["foto"] = baru; st.session_state.pesan = umpan_balik(kirim_ke_sheet({"nama": n, "nim": prof["nim"], "email": prof["email"], "foto_base64": baru}, "PROFIL")); st.rerun()
+    md(f'<div style="text-align:center;margin-bottom:12px"><div class="judul" style="font-size:26px;letter-spacing:.5px">{aman(nama)}</div><div class="kuning" style="margin-top:4px">👑 {role_info["label"]}{" (Admin)" if role in ("ketua","bendahara") else ""}</div><div class="hijau" style="font-size:14px">✔ Akun Terverifikasi</div></div>')
     with st.form("edit_profil"):
         st.markdown("✏️ **Edit Profil / Update Profil**")
         st.text_input("Nama Lengkap", value=nama.title(), disabled=True, help="Nama dipakai untuk login, ubah lewat Sheet USERS.")
@@ -537,6 +616,26 @@ def hal_sandi():
             elif baru.strip() != ulang.strip(): st.error("Sandi baru tidak sama!")
             else:
                 jenis, teks = umpan_balik(kirim_ke_sheet({"nama": n, "sandi_baru": baru.strip(), "action": "ganti_sandi"}, "USERS")); getattr(st, jenis)(teks)
+    if role in ("ketua", "bendahara"):
+        with st.expander("🛠️ Diagnosa Sheet & Apps Script"):
+            if st.button("Jalankan diagnosa", key="diag"):
+                r = kirim_ke_sheet({"action": "ping"}, "PING")
+                if r is None: st.error("Apps Script tidak bisa dihubungi (URL salah, belum diterapkan, atau akses bukan 'Siapa saja').")
+                elif r.get("versi") != 2: st.warning("Apps Script masih VERSI LAMA. Terapkan Code.gs yang baru (Terapkan → Kelola penerapan → Versi baru).")
+                else: st.success("Apps Script versi 2 aktif.")
+                load_sheet_fresh.clear()
+                for nm_ in ("ABSENSI", "KAS", "PROFIL"):
+                    df = load_sheet_fresh(nm_)
+                    if df.attrs.get("error"): st.error(f"{nm_}: gagal dibaca ({df.attrs['error']})"); continue
+                    if df.empty: st.info(f"{nm_}: terbaca, tetapi belum ada baris data."); continue
+                    ada = "tanggal" in df.columns
+                    st.write(f"**{nm_}**: {len(df)} baris, kolom: {', '.join(df.columns)}")
+                    if ada:
+                        cuplikan = df.tail(3)[["tanggal"] + [c for c in ("nama",) if c in df.columns]].copy()
+                        cuplikan["terbaca_sebagai"] = cuplikan["tanggal"].map(norm_tgl)
+                        st.dataframe(cuplikan, hide_index=True, use_container_width=True)
+                    else: st.warning(f"{nm_}: kolom 'tanggal' tidak ada, cek baris judul di Sheet.")
+                st.caption(f"Hari ini menurut aplikasi: {hari}")
     if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
         st.cache_data.clear(); segarkan_profil(); st.session_state.absensi = load_absensi_dari_sheet(); st.session_state.kas = load_kas_dari_sheet(); st.session_state.pengumuman = load_pengumuman(); st.rerun()
     if st.button("🚪 Logout", type="primary", use_container_width=True):
