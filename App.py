@@ -4,6 +4,7 @@ import math
 import re
 import time
 import hmac
+import json
 import hashlib
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -57,9 +58,9 @@ IKON_JS = """<script>
 
 LS_HTML = """<!doctype html><html><body><script>
 function kirim(type, data){ window.parent.postMessage(Object.assign({isStreamlitMessage:true, type:type}, data), "*"); }
-var K = "sikelas_token", nonceTerakhir = null, dilapor;
-function baca(){ try { return localStorage.getItem(K); } catch (e) { return null; } }
-function lapor(){ var v = baca(); if (v !== dilapor) { dilapor = v; kirim("streamlit:setComponentValue", {value: {token: v}, dataType: "json"}); } }
+var K = "sikelas_token", D = "sikelas_dibaca", nonceTerakhir = null, dilapor;
+function snap(){ try { return JSON.stringify({token: localStorage.getItem(K), dibaca: localStorage.getItem(D)}); } catch (e) { return JSON.stringify({token: null, dibaca: null}); } }
+function lapor(){ var s = snap(); if (s !== dilapor) { dilapor = s; kirim("streamlit:setComponentValue", {value: JSON.parse(s), dataType: "json"}); } }
 window.addEventListener("message", function(e){
   if (e.data.type !== "streamlit:render") return;
   var a = e.data.args || {};
@@ -68,6 +69,7 @@ window.addEventListener("message", function(e){
       nonceTerakhir = a.nonce;
       if (a.aksi === "simpan") localStorage.setItem(K, a.token);
       if (a.aksi === "hapus") localStorage.removeItem(K);
+      if (a.aksi === "simpan_dibaca") localStorage.setItem(D, a.dibaca);
     }
   } catch (err) {}
   lapor();
@@ -231,7 +233,8 @@ def init_state()->None:
 
 WARNA_MENU = {"absensi":"#E24B4B","kas":"#D99A1C","jadwal":"#7C5CE6","matkul":"#1FA58A","pengumuman":"#3B82F6","sandi":"#6B7280"}
 def md(s): st.markdown(s, unsafe_allow_html=True)
-def pergi(p): st.session_state.page = p
+def pergi(p):
+    st.session_state.page = p; st.session_state.pop("baru_ids", None)
 
 def inject_css():
     css = """
@@ -395,9 +398,73 @@ def daftar_orang(judul, daftar, pill):
     lebih = f'<div class="sub" style="margin-top:8px">+{len(daftar)-4} lainnya</div>' if len(daftar) > 4 else ""
     md(f'<div class="card"><b>{judul}</b><div class="orang">{isi or "<span class=sub>Semua sudah ✅</span>"}</div>{lebih}</div>')
 
+def dibaca_saya():
+    try: semua = json.loads((nilai_ls or {}).get("dibaca") or "{}")
+    except Exception: semua = {}
+    if not isinstance(semua, dict): semua = {}
+    return semua, list(semua.get(st.session_state.nama, []))
+
+def ambil_notif():
+    n_ = []
+    nama = st.session_state.nama
+    if not any(x["nama"] == nama for x in absen_hari_ini):
+        n_.append({"id": f"absen:{hari}", "ikon": "📋", "judul": "Lu belum absen hari ini", "isi": "Absen pakai kode, selfie, dan lokasi kampus.", "tujuan": "absensi"})
+    if not udah_bayar_hari_ini:
+        n_.append({"id": f"kas:{hari}", "ikon": "💰", "judul": "Kas hari ini belum dibayar", "isi": "Iuran harian Rp 2.000.", "tujuan": "kas"})
+    if role == "bendahara" and kas_pending:
+        n_.append({"id": f"verif:{hari}:{len(kas_pending)}", "ikon": "⏳", "judul": f"{len(kas_pending)} pembayaran kas menunggu verifikasi", "isi": "Buka halaman Kas untuk menerima atau menolak.", "tujuan": "kas"})
+    if role == "ketua":
+        sudah_a = {x["nama"] for x in absen_hari_ini}
+        sudah_k = {x["nama"] for x in st.session_state.kas if x["tanggal"] == hari and x["jenis"] == "Masuk" and x.get("status") != "Ditolak"}
+        ba, bk = len([x for x in NAMA if x not in sudah_a]), len([x for x in NAMA if x not in sudah_k])
+        if ba or bk: n_.append({"id": f"rekap:{hari}:{ba}:{bk}", "ikon": "👑", "judul": f"{ba} belum absen, {bk} belum bayar kas", "isi": "Rekap kelas hari ini.", "tujuan": "absensi"})
+    for j in JADWAL_KAMIS + JADWAL_SABTU:
+        if sedang_berlangsung(j): n_.append({"id": f"kelas:{hari}:{j['Matkul']}", "ikon": "🎓", "judul": f"Kelas berlangsung: {j['Matkul']}", "isi": f"{j['Jam']} • {j['Ruang']}", "tujuan": "jadwal"})
+    for p in list(reversed(st.session_state.pengumuman))[:5]:
+        depan = (p["oleh"] or "Pengurus").split(" (")[0].split()[0].title()
+        n_.append({"id": "p:" + hashlib.md5((p["tanggal"] + p["isi"]).encode()).hexdigest()[:10], "ikon": "📢", "judul": f"Pengumuman dari {depan}", "isi": p["isi"][:110] + ("…" if len(p["isi"]) > 110 else ""), "tujuan": "pengumuman"})
+    return n_
+
+def hal_notifikasi():
+    kepala("Notifikasi")
+    items = ambil_notif(); semua, sudah = dibaca_saya()
+    if "baru_ids" not in st.session_state:
+        st.session_state.baru_ids = {x["id"] for x in items if x["id"] not in sudah}
+        if st.session_state.baru_ids and nilai_ls is not None:
+            semua[st.session_state.nama] = list(dict.fromkeys(sudah + [x["id"] for x in items]))[-200:]
+            st.session_state.aksi_ls = {"aksi": "simpan_dibaca", "dibaca": json.dumps(semua), "token": "", "nonce": time.time_ns()}
+            st.rerun()
+    if not items: md('<div class="card sub">Tidak ada notifikasi 🎉</div>'); return
+    for i, x in enumerate(items):
+        pill = '<span class="tag p">BARU</span>' if x["id"] in st.session_state.baru_ids else ""
+        with st.container(key=f"kartu_n{i}"):
+            md(f'<div style="display:flex;gap:10px"><div style="font-size:26px">{x["ikon"]}</div><div style="min-width:0"><b>{aman(x["judul"])}</b> {pill}<div class="sub" style="font-size:13px;margin-top:2px">{aman(x["isi"])}</div></div></div>')
+            st.button("Buka ›", key=f"buka_n{i}", type="tertiary", on_click=pergi, args=(x["tujuan"],))
+
+def css_header(foto, ini, warna, jumlah):
+    gambar = ""
+    if foto and foto.startswith(("data:image/", "https://drive.google.com/")) and '"' not in foto:
+        gambar = f'background-image:url("{foto}")!important;background-size:cover!important;background-position:center!important;'
+    lencana = f'.stApp .st-key-btn_lonceng button::after{{content:"{jumlah if jumlah < 10 else "9+"}";position:absolute;top:0;right:0;min-width:18px;height:18px;border-radius:9px;background:#EF4444;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #101A42}}' if jumlah else ""
+    md(f"""<style>
+.stApp .st-key-btn_lonceng button{{width:46px!important;height:46px!important;min-height:0!important;padding:0!important;background:transparent!important;border:0!important;position:relative;overflow:visible!important}}
+.stApp .st-key-btn_lonceng button p{{font-size:26px!important}}
+{lencana}
+.stApp .st-key-btn_foto button{{width:46px!important;height:46px!important;min-height:0!important;padding:0!important;border-radius:50%!important;border:2px solid rgba(255,255,255,.3)!important;background-color:{warna}!important;{gambar}color:#fff!important}}
+.stApp .st-key-btn_foto button p{{font-size:15px!important;font-weight:800!important;{"display:none!important" if gambar else ""}}}
+</style>""")
+
 def hal_beranda():
     nama = st.session_state.nama; depan = nama.split()[0].title(); n = len(NAMA)
-    md(f'<div class="top">{brand()}<div class="kanan">🔔 {avatar(nama, 38)}</div></div>')
+    prof = st.session_state.profil.get(normal_nama(nama), {})
+    _, sudah_dibaca = dibaca_saya()
+    jumlah = len([x for x in ambil_notif() if x["id"] not in sudah_dibaca])
+    ini = "".join(x[0] for x in nama.split()[:2]) or "?"
+    css_header(prof.get("foto"), ini, WARNA_AVA[sum(map(ord, normal_nama(nama))) % len(WARNA_AVA)], jumlah)
+    k1, k2, k3 = st.columns([6, 1.2, 1.2], vertical_alignment="center")
+    k1.markdown(brand(), unsafe_allow_html=True)
+    k2.button("🔔", key="btn_lonceng", on_click=pergi, args=("notifikasi",))
+    k3.button(ini, key="btn_foto", on_click=pergi, args=("sandi",))
     md(f'<div class="sapa">Halo, {aman(depan)} {role_info["badge"].split()[0]}</div><div class="sub">Siap kelas hari ini?<br>Cek kas & tugasmu.</div>')
     cari = st.text_input("Cari", key="cari", placeholder="🔍 Cari kelas, materi, tugas...", label_visibility="collapsed").strip().lower()
     if cari:
@@ -718,7 +785,7 @@ def hal_sandi():
 
 init_state(); inject_css(); pasang_ikon_layar()
 _ls = st.session_state.get("aksi_ls") or {"aksi": "baca", "token": "", "nonce": 0}
-nilai_ls = buat_penyimpan()(aksi=_ls["aksi"], token=_ls["token"], nonce=_ls["nonce"], key="ls", default=None)
+nilai_ls = buat_penyimpan()(aksi=_ls["aksi"], token=_ls.get("token", ""), dibaca=_ls.get("dibaca", ""), nonce=_ls["nonce"], key="ls", default=None)
 if nilai_ls is not None and not nilai_ls.get("token"): st.session_state.keluar = False
 if not st.session_state.login and nilai_ls and nilai_ls.get("token") and not st.session_state.get("keluar"):
     n_auto = token_valid(nilai_ls["token"])
@@ -729,7 +796,7 @@ if not st.session_state.login:
     with st.form("login_form"):
         st.markdown("**Selamat Datang!**")
         nama = st.text_input("Nama", placeholder="Masukkan nama Anda"); sandi = st.text_input("Sandi", type="password", placeholder="Masukkan sandi Anda")
-        ingat = st.checkbox("Ingat saya (30 hari di HP ini)", value=True)
+        ingat = True
         if st.form_submit_button("MASUK  →", type="primary", use_container_width=True):
             st.cache_data.clear(); users, roles = load_users_fresh(); n = normal_nama(nama)
             if n in users and users[n] == sandi.strip():
@@ -747,5 +814,5 @@ total_keluar = sum(x["jumlah"] for x in kas_verif if x["jenis"] != "Masuk")
 saldo = total_masuk - total_keluar
 absen_hari_ini = [x for x in st.session_state.absensi if x["tanggal"] == hari]
 udah_bayar_hari_ini = any(x["nama"] == st.session_state.nama and x["tanggal"] == hari and x["jenis"] == "Masuk" and x.get("status") != "Ditolak" for x in st.session_state.kas)
-{"beranda":hal_beranda,"absensi":hal_absensi,"kas":hal_kas,"jadwal":hal_jadwal,"matkul":hal_matkul,"pengumuman":hal_pengumuman,"sandi":hal_sandi}.get(st.session_state.page, hal_beranda)()
+{"beranda":hal_beranda,"absensi":hal_absensi,"kas":hal_kas,"jadwal":hal_jadwal,"matkul":hal_matkul,"pengumuman":hal_pengumuman,"sandi":hal_sandi,"notifikasi":hal_notifikasi}.get(st.session_state.page, hal_beranda)()
 nav_bawah()
