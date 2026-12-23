@@ -48,7 +48,7 @@ IKON_JS = """<script>
       link("apple-touch-icon", I180, "180x180");
       var start = (function () { try { return w.top.location.href.split("?")[0].split("#")[0]; } catch (e) { return o + "/"; } })();
       var m = { name: "SIKELAS", short_name: "SIKELAS", description: "Sistem Informasi Kelas",
-                start_url: start, display: "browser", background_color: "#0A1020", theme_color: "#0A1020",
+                start_url: start, display: "standalone", background_color: "#0A1020", theme_color: "#0A1020",
                 icons: [{ src: I192, sizes: "192x192", type: "image/jpeg", purpose: "any" },
                         { src: I512, sizes: "512x512", type: "image/jpeg", purpose: "any" }] };
       link("manifest", w.URL.createObjectURL(new w.Blob([JSON.stringify(m)], { type: "application/manifest+json" })));
