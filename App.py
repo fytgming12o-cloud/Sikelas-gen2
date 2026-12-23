@@ -51,6 +51,8 @@ IKON_JS = """<script>
                         { src: I512, sizes: "512x512", type: "image/jpeg", purpose: "any" }] };
       link("manifest", w.URL.createObjectURL(new w.Blob([JSON.stringify(m)], { type: "application/manifest+json" })));
       var t = d.createElement("meta"); t.name = "theme-color"; t.content = "#0A1020"; head.appendChild(t);
+      d.querySelectorAll('meta[name="apple-mobile-web-app-title"],meta[name="application-name"]').forEach(function (n) { n.remove(); });
+      ["apple-mobile-web-app-title", "application-name"].forEach(function (k) { var x = d.createElement("meta"); x.name = k; x.content = "SIKELAS"; head.appendChild(x); });
     } catch (e) {}
   });
 })();
@@ -213,6 +215,15 @@ def jarak_km(lat1:float,lon1:float,lat2:float,lon2:float)->float:
 def encode_foto(uploaded_file)->dict|None:
     if uploaded_file is None: return None
     raw=uploaded_file.getvalue(); mime=uploaded_file.type or "image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
+
+def kode_aktif():
+    """Kode absen aktif: dari sheet PENGATURAN (permanen); kalau kosong/tidak terbaca pakai bawaan."""
+    df = load_sheet_fresh("PENGATURAN")
+    if not df.empty and {"kunci", "nilai"} <= set(df.columns):
+        for _, r in df.iterrows():
+            if str(r.get("kunci")).strip() == "kode_absen" and not pd.isna(r.get("nilai")) and str(r.get("nilai")).strip():
+                return str(r.get("nilai")).strip().upper()
+    return KODE_ABSEN_PATEN
 
 def load_profil_sheet():
     df = load_sheet_fresh("PROFIL"); hasil = {}
@@ -553,7 +564,8 @@ def sudah_ada_bayar():
 
 def hal_absensi():
     kepala("Presensi & Kehadiran")
-    md(f'<div class="kodebar"><span>🪪 KODE ABSEN: <b>{KODE_ABSEN_PATEN}</b></span><span class="tag g">Aktif</span></div>')
+    KODE_AKTIF = kode_aktif()
+    md(f'<div class="kodebar"><span>🪪 KODE ABSEN: <b>{aman(KODE_AKTIF)}</b></span><span class="tag g">Aktif</span></div>')
     kode = st.text_input("Kode Absen", placeholder="Masukkan kode absen").strip().upper()
     md('<div class="hdr" style="margin:4px 0 6px">Camera Selfie</div>')
     foto = st.camera_input("Camera Selfie", label_visibility="collapsed")
@@ -571,7 +583,7 @@ def hal_absensi():
     if status_saya: st.success(f"Status kehadiranmu hari ini: **{status_saya}**")
     elif jarak is None: st.caption("Isi kode, ambil foto, lalu tekan IZINKAN LOKASI & ABSEN.")
     elif jarak <= RADIUS_KAMPUS_KM:
-        if kode != KODE_ABSEN_PATEN: st.warning("Isi kode absen yang benar, absen otomatis tercatat setelah itu.")
+        if kode != KODE_AKTIF: st.warning("Isi kode absen yang benar, absen otomatis tercatat setelah itu.")
         elif foto is None: st.warning("Ambil foto selfie dulu, absen otomatis tercatat setelah itu.")
         else:
             ada = sudah_ada_absen()
@@ -580,6 +592,16 @@ def hal_absensi():
                 if not ada: simpan_absen(st.session_state.nama, "Hadir", round(jarak, 2), "GPS + Foto Kamera Langsung", encode_foto(foto))
                 st.rerun()
     if role == "ketua":
+        with st.expander("🔑 Ganti Kode Absen (Ketua)"):
+            kode_baru = st.text_input("Kode baru", placeholder="Contoh: KELAS5", key="kode_baru").strip().upper()
+            if st.button("Simpan Kode", key="simpan_kode", use_container_width=True):
+                if not re.fullmatch(r"[A-Z0-9]{3,12}", kode_baru): st.error("Kode 3-12 karakter, hanya huruf dan angka.")
+                else:
+                    r = kirim_ke_sheet({"action": "set_kode", "kode": kode_baru, "oleh": st.session_state.nama}, "PENGATURAN")
+                    jenis, pesan = umpan_balik(r)
+                    if r is not None and r.get("versi", 0) < 3: jenis, pesan = "warning", "Apps Script belum versi terbaru (v3). Deploy Code.gs yang baru dulu."
+                    if jenis == "success": load_sheet_fresh.clear(); st.success(f"Kode absen sekarang: {kode_baru}"); st.rerun()
+                    else: getattr(st, jenis)(pesan)
         with st.expander("👑 Klaim Izin / Alfa (Ketua)"):
             with st.form("klaim_form"):
                 target = st.selectbox("Mahasiswa", NAMA); status = st.selectbox("Status", ["Izin","Alfa","Hadir"]); ket = st.text_input("Catatan")
@@ -704,7 +726,7 @@ def hal_pengumuman():
 def umpan_balik(r):
     """Ubah balasan Apps Script jadi pesan untuk pengguna."""
     if r is None: return ("error", "Tidak bisa terhubung ke Apps Script/Sheet, data BELUM tersimpan permanen. Coba lagi.")
-    if r.get("versi") != 2: return ("warning", "Apps Script belum versi terbaru, jadi data hanya tersimpan sementara. Di Apps Script: Terapkan → Kelola penerapan → ikon pensil → Versi baru → Terapkan.")
+    if (r.get("versi") or 0) < 2: return ("warning", "Apps Script belum versi terbaru, jadi data hanya tersimpan sementara. Di Apps Script: Terapkan → Kelola penerapan → ikon pensil → Versi baru → Terapkan.")
     if r.get("result") != "OK": return ("error", f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
     return ("success", "Tersimpan permanen di Sheet.")
 
@@ -762,7 +784,7 @@ def hal_sandi():
             if st.button("Jalankan diagnosa", key="diag"):
                 r = kirim_ke_sheet({"action": "ping"}, "PING")
                 if r is None: st.error("Apps Script tidak bisa dihubungi (URL salah, belum diterapkan, atau akses bukan 'Siapa saja').")
-                elif r.get("versi") != 2: st.warning("Apps Script masih VERSI LAMA. Terapkan Code.gs yang baru (Terapkan → Kelola penerapan → Versi baru).")
+                elif (r.get("versi") or 0) < 2: st.warning("Apps Script masih VERSI LAMA. Terapkan Code.gs yang baru (Terapkan → Kelola penerapan → Versi baru).")
                 else: st.success("Apps Script versi 2 aktif.")
                 load_sheet_fresh.clear()
                 for nm_ in ("ABSENSI", "KAS", "PROFIL"):
