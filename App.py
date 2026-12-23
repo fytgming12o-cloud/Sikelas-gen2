@@ -17,7 +17,7 @@ import streamlit.components.v1 as components
 
 SHEET_ID = "1zXcZ3UH8XYi_52kttomd1YtRXUTGdTzt26TDiuAD1Fc"
 FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
-APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzIZuKzc34Tg1sbg0Crve7xn1-E595psSphxdcAZh6OHeWoo-Le7GT9Gws4jjeiW0_o/exec"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGuvZX5NeXHGRNRrwoMwrRTcDn9qo0AhB9qqWXC8_VLVmrQr70mqWGqBgLhs05Sy_P/exec"
 
 # LOGO FIX - GAK PAKE .COM LAGI!
 LOGO_URL = "https://i.ibb.co/bjzH74Xh/logo.jpg"
