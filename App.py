@@ -166,6 +166,24 @@ def load_pengumuman():
         d["isi"] = str(r[col]); hasil.append(d)
     return hasil
 
+def load_tugas():
+    df = load_sheet_fresh("TUGAS"); hasil = []
+    if df.empty or "judul" not in df.columns: return hasil
+    for _, r in df.iterrows():
+        g = lambda k: "" if pd.isna(r.get(k)) else str(r.get(k)).strip()
+        if not g("id"): continue
+        try: files = json.loads(g("files") or "[]")
+        except Exception: files = []
+        hasil.append({"id": g("id"), "jenis": g("jenis") or "Materi", "matkul": g("matkul"), "judul": g("judul"), "deadline": g("deadline"), "catatan": g("catatan"), "pemilik": normal_nama(g("oleh")), "files": [f for f in files if isinstance(f, dict) and f.get("url")]})
+    return hasil
+
+def semua_tugas():
+    """Data dari Sheet + yang baru disimpan di sesi ini (belum terbaca Sheet), minus yang baru dihapus."""
+    dari_sheet = load_tugas(); ids = {x["id"] for x in dari_sheet}
+    hapus = st.session_state.get("tugas_hapus", set())
+    gabung = dari_sheet + [x for x in st.session_state.get("tugas_lokal", []) if x["id"] not in ids]
+    return [x for x in gabung if x["id"] not in hapus]
+
 def load_absensi_dari_sheet():
     df = load_sheet_fresh("ABSENSI")
     if df.empty: return []
@@ -239,7 +257,7 @@ def load_profil_sheet():
 def init_state()->None:
     awal = {"ROLES": lambda: dict(ROLE_DEFAULT), "kode_absen": lambda: KODE_ABSEN_PATEN, "login": lambda: False, "nama": lambda: "",
             "absensi": load_absensi_dari_sheet, "kas": load_kas_dari_sheet,
-            "matkul_tersimpan": lambda: [{"pemilik":"FITRA RAMDAN","hari":"SABTU","jam":"08.00 - 09.00","matkul":"Dasar-Dasar Pemrograman","dosen":"Niko Sasvito, M.Kom.","ruang":"RUANG 4","catatan":"Latihan IDLE & enumerate","files":[]}],
+            "tugas_lokal": lambda: [], "tugas_hapus": lambda: set(),
             "pengumuman": load_pengumuman, "show_welcome": lambda: False, "page": lambda: "beranda", "profil": load_profil_sheet}
     for k, f in awal.items():
         if k not in st.session_state: st.session_state[k] = f()
@@ -484,7 +502,7 @@ def hal_beranda():
     if cari:
         hit = [j for j in JADWAL_KAMIS + JADWAL_SABTU if cari in f'{j["Matkul"]} {j["Dosen"]}'.lower()]
         for j in hit: md(kartu_kelas(j))
-        for m in st.session_state.matkul_tersimpan:
+        for m in semua_tugas():
             for f in m["files"]:
                 if cari in f["name"].lower(): md(f'<div class="card">📎 {aman(f["name"])}<div class="sub">{aman(m["matkul"])}</div></div>')
         if not hit: st.caption("Tidak ada hasil.")
@@ -492,7 +510,7 @@ def hal_beranda():
     n_hadir = sum(x["status"] == "Hadir" for x in absen_hari_ini); n_izin = sum(x["status"] in ("Izin","Sakit") for x in absen_hari_ini)
     n_alfa = n - n_hadir - n_izin; persen = round(n_hadir / n * 100)
     md(f'<div class="card hero"><div style="flex:1;min-width:0"><div class="besar">{n_hadir} dari {n}</div><div class="sub" style="color:#C7D2FE">Siswa hadir hari ini</div><div class="bar"><span style="width:{persen}%"></span></div><div class="baris" style="justify-content:flex-start;gap:16px;color:#C7D2FE;margin-top:8px"><span>🟢 Hadir {n_hadir}</span><span>🟡 Izin {n_izin}</span><span>🔴 Alfa {n_alfa}</span></div></div><div class="ring" style="--p:{persen}"><b>{persen}%</b></div></div>')
-    menu = [("absensi","📋","Absen"),("kas","💰","Kas"),("jadwal","📅","Jadwal"),("matkul","📚","Matkul"),("pengumuman","📢","Pengum."),("sandi","👤","Sandi")]
+    menu = [("absensi","📋","Absen"),("kas","💰","Kas"),("jadwal","📅","Jadwal"),("matkul","📚","Tugas"),("pengumuman","📢","Pengum."),("sandi","👤","Sandi")]
     for baris in (menu[:3], menu[3:]):
         for kolom, (p, ikon, label) in zip(st.columns(3), baris):
             kolom.button(label, key=f"btn_{p}", on_click=pergi, args=(p,), use_container_width=True)
@@ -678,36 +696,64 @@ def hal_jadwal():
 def ikon_file(nama):
     return {"pdf":"📕","zip":"🗜️","pptx":"📙","ppt":"📙","xlsx":"📗","xls":"📗","docx":"📘","doc":"📘","png":"🖼️","jpg":"🖼️","jpeg":"🖼️"}.get(nama.lower().rsplit(".", 1)[-1], "📄")
 
+def hapus_tugas(x):
+    r = kirim_ke_sheet({"action": "hapus_tugas", "id": x["id"], "oleh": st.session_state.nama}, "TUGAS")
+    if r is not None and (r.get("versi") or 0) >= 4 and r.get("result") == "OK":
+        st.session_state.tugas_hapus.add(x["id"]); load_sheet_fresh.clear(); st.session_state.pesan = ("success", "Dihapus.")
+    elif r is None: st.session_state.pesan = ("error", "Tidak bisa terhubung ke Sheet, belum terhapus.")
+    elif (r.get("versi") or 0) < 4: st.session_state.pesan = ("warning", "Apps Script belum versi 4. Deploy Code.gs yang baru dulu.")
+    else: st.session_state.pesan = ("error", f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
+
 def hal_matkul():
-    kepala("Mata Kuliah & Materi")
-    cari = st.text_input("Cari", placeholder="🔍 Cari materi, modul, tugas...", label_visibility="collapsed", key="cari_matkul").lower()
-    saya = [m for m in st.session_state.matkul_tersimpan if m["pemilik"] == st.session_state.nama or role == "ketua"]
-    semua = JADWAL_SABTU[:1] + JADWAL_KAMIS + JADWAL_SABTU[1:]
-    nama_jadwal = {j["Matkul"] for j in semua}
-    semua = semua + [{"Hari":m["hari"],"Jam":m["jam"],"Matkul":m["matkul"],"Dosen":m["dosen"],"Ruang":m["ruang"]} for m in saya if m["matkul"] not in nama_jadwal]
-    for i, j in enumerate(semua):
-        catatan = [m for m in saya if m["matkul"] == j["Matkul"]]; berkas = [f for m in catatan for f in m["files"]]
-        if cari and cari not in " ".join([j["Matkul"], j["Dosen"]] + [f["name"] for f in berkas]).lower(): continue
+    kepala("Tugas & Materi")
+    pesan = st.session_state.pop("pesan", None)
+    if pesan: getattr(st, pesan[0])(pesan[1])
+    saring = st.segmented_control("Jenis", ["Semua", "Tugas", "Materi"], default="Semua", label_visibility="collapsed", key="saring_tm") or "Semua"
+    cari = st.text_input("Cari", placeholder="🔍 Cari tugas, materi, mata kuliah...", label_visibility="collapsed", key="cari_matkul").strip().lower()
+    daftar_mk = list(dict.fromkeys(j["Matkul"] for j in JADWAL_SABTU + JADWAL_KAMIS))
+    tampil = 0
+    for i, m in enumerate(reversed(semua_tugas())):
+        jenis = m["jenis"]
+        if saring != "Semua" and jenis != saring: continue
+        berkas = m["files"]
+        if cari and cari not in " ".join([m["judul"], m["matkul"], m["catatan"]] + [f.get("name", "") for f in berkas]).lower(): continue
+        tampil += 1
+        pil = '<span class="tag p">TUGAS</span>' if jenis == "Tugas" else '<span class="tag g">MATERI</span>'
+        tenggat = ""
+        if jenis == "Tugas" and m["deadline"]:
+            td = norm_tgl(m["deadline"]); lewat = bool(td) and td < hari
+            tenggat = f'<div class="sub" style="margin-top:2px">⏰ Tenggat: <b class="{"merah" if lewat else ""}">{aman(m["deadline"])}</b>{" (lewat)" if lewat else ""}</div>'
+        catat = f'<div class="sub" style="margin-top:4px">📝 {aman(m["catatan"])}</div>' if m["catatan"] else ""
         with st.container(key=f"kartu_mk_{i}"):
-            catat = "".join(f'<div class="sub">📝 {aman(m["catatan"])}</div>' for m in catatan if m["catatan"])
-            md(f'<b style="font-size:17px">{aman(j["Matkul"])}</b><div class="sub">Dosen: {aman(j["Dosen"])}</div>{catat}')
-            for n, f in enumerate(berkas): st.download_button(f"{ikon_file(f['name'])} {f['name']}", f["data"], f["name"], f["mime"], key=f"dl_{i}_{n}", use_container_width=True)
-            if not berkas: md('<div class="sub" style="margin-top:6px">Belum ada materi.</div>')
-    st.button("＋ Tambah File / Materi", type="primary", use_container_width=True, on_click=lambda: st.session_state.update(tambah=not st.session_state.get("tambah", False)))
+            md(f'<div>{pil} <b style="font-size:16px">{aman(m["judul"])}</b></div><div class="sub">{aman(m["matkul"])} • oleh {aman(m["pemilik"].title())}</div>{tenggat}{catat}')
+            for n, f in enumerate(berkas):
+                if str(f["url"]).startswith("https://"): st.link_button(f"{ikon_file(f.get('name', ''))} {f.get('name', 'File')}", f["url"], use_container_width=True)
+            if m["pemilik"] == st.session_state.nama or role == "ketua":
+                st.button("🗑 Hapus", key=f"hps_tm_{m['id']}", type="tertiary", on_click=hapus_tugas, args=(m,))
+    if not tampil: md('<div class="card sub">Belum ada tugas atau materi.</div>')
+    st.button("＋ Tambah Tugas / Materi", type="primary", use_container_width=True, on_click=lambda: st.session_state.update(tambah=not st.session_state.get("tambah", False)))
     if st.session_state.get("tambah"):
-        opsi = [j["Matkul"] for j in JADWAL_SABTU + JADWAL_KAMIS] + ["Custom / Lainnya"]
-        pilih = st.selectbox("Mata kuliah", opsi)
+        jenis_baru = st.radio("Jenis", ["Tugas", "Materi"], horizontal=True, key="jenis_baru")
         with st.form("matkul_form", clear_on_submit=True):
-            if pilih == "Custom / Lainnya":
-                h = st.selectbox("Hari", ["SENIN","SELASA","RABU","KAMIS","JUMAT","SABTU"]); jm = st.text_input("Jam"); nm = st.text_input("Nama Matkul"); ds = st.text_input("Dosen"); rg = st.text_input("Ruang / Link")
-            else:
-                b = next(j for j in JADWAL_SABTU + JADWAL_KAMIS if j["Matkul"] == pilih); h, jm, nm, ds, rg = b["Hari"], b["Jam"], b["Matkul"], b["Dosen"], b["Ruang"]
-            cat = st.text_area("Catatan / Tugas"); up = st.file_uploader("Upload File", accept_multiple_files=True, type=["pdf","doc","docx","ppt","pptx","xls","xlsx","txt","csv","jpg","jpeg","png","webp","zip"])
+            mk = st.selectbox("Mata kuliah", daftar_mk + ["Lainnya"])
+            judul = st.text_input("Judul", placeholder="Contoh: Tugas 1 - Algoritma" if jenis_baru == "Tugas" else "Contoh: Modul Pertemuan 3")
+            tenggat = st.date_input("Tenggat", value=None, format="DD-MM-YYYY") if jenis_baru == "Tugas" else None
+            cat = st.text_area("Catatan"); up = st.file_uploader("Upload File (maks 5 MB per file, 3 file)", accept_multiple_files=True, type=["pdf","doc","docx","ppt","pptx","xls","xlsx","txt","csv","jpg","jpeg","png","webp","zip"])
             if st.form_submit_button("Simpan", type="primary", use_container_width=True):
-                if not nm.strip(): st.error("Nama matkul wajib diisi.")
+                up = list(up or [])
+                if not judul.strip(): st.error("Judul wajib diisi.")
+                elif len(up) > 3 or any(len(f.getvalue()) > 5 * 1024 * 1024 for f in up): st.error("Maksimal 3 file dan 5 MB per file.")
                 else:
-                    lampiran = [{"name":f.name,"mime":f.type or "application/octet-stream","data":f.getvalue()} for f in up or [] if len(f.getvalue()) <= 10*1024*1024]
-                    st.session_state.matkul_tersimpan.append({"pemilik":st.session_state.nama,"hari":h,"jam":jm,"matkul":nm.strip(),"dosen":ds,"ruang":rg,"catatan":cat.strip(),"files":lampiran}); st.session_state.tambah = False; st.rerun()
+                    import uuid
+                    data = {"id": uuid.uuid4().hex[:10], "tanggal": hari, "jenis": jenis_baru, "matkul": mk, "judul": judul.strip(), "deadline": tenggat.strftime("%d-%m-%Y") if tenggat else "", "catatan": cat.strip(), "oleh": st.session_state.nama,
+                            "berkas": [{"name": f.name, "mime": f.type or "application/octet-stream", "data": base64.b64encode(f.getvalue()).decode()} for f in up]}
+                    r = kirim_ke_sheet(data, "TUGAS")
+                    if r is None: st.error("Tidak bisa terhubung ke Apps Script/Sheet, belum tersimpan. Coba lagi.")
+                    elif (r.get("versi") or 0) < 4: st.warning("Apps Script belum versi 4, jadi belum tersimpan. Deploy Code.gs yang baru dulu.")
+                    elif r.get("result") != "OK": st.error(f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
+                    else:
+                        st.session_state.tugas_lokal.append({"id": data["id"], "jenis": jenis_baru, "matkul": mk, "judul": data["judul"], "deadline": data["deadline"], "catatan": data["catatan"], "pemilik": st.session_state.nama, "files": r.get("files", [])})
+                        load_sheet_fresh.clear(); st.session_state.tambah = False; st.session_state.pesan = ("success", "Tersimpan permanen di Sheet."); st.rerun()
 
 def hal_pengumuman():
     kepala("Pengumuman Kelas")
