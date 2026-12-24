@@ -15,9 +15,9 @@ import streamlit as st
 import requests
 import streamlit.components.v1 as components
 
-SHEET_ID = "13mtNXcCVRDh3wq_jAiPCf3fRkbLUC_oNSl3TVtlCDQk"
-FOLDER_ID = "1h6efMz6s2S0aul7zdrBLJKJKV8UYZeEn"
-APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby77QKo0h8213_QYzP8f5I5LbEaJ4M64zt9S-YFIw51Au0CkAD78-S5USaDHjhSMHzhtQ/exec"
+SHEET_ID = "1zXcZ3UH8XYi_52kttomd1YtRXUTGdTzt26TDiuAD1Fc"
+FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGuvZX5NeXHGRNRrwoMwrRTcDn9qo0AhB9qqWXC8_VLVmrQr70mqWGqBgLhs05Sy_P/exec"
 
 # LOGO FIX - GAK PAKE .COM LAGI!
 LOGO_URL = "https://i.ibb.co/bjzH74Xh/logo.jpg"
