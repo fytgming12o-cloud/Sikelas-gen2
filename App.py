@@ -15,9 +15,9 @@ import streamlit as st
 import requests
 import streamlit.components.v1 as components
 
-SHEET_ID = "1zXcZ3UH8XYi_52kttomd1YtRXUTGdTzt26TDiuAD1Fc"
-FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
-APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGuvZX5NeXHGRNRrwoMwrRTcDn9qo0AhB9qqWXC8_VLVmrQr70mqWGqBgLhs05Sy_P/exec"
+SHEET_ID = "13mtNXcCVRDh3wq_jAiPCf3fRkbLUC_oNSl3TVtlCDQk"
+FOLDER_ID = "1h6efMz6s2S0aul7zdrBLJKJKV8UYZeEn"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby77QKo0h8213_QYzP8f5I5LbEaJ4M64zt9S-YFIw51Au0CkAD78-S5USaDHjhSMHzhtQ/exec"
 
 # LOGO FIX - GAK PAKE .COM LAGI!
 LOGO_URL = "https://i.ibb.co/bjzH74Xh/logo.jpg"
@@ -443,7 +443,7 @@ def ambil_notif():
         n_.append({"id": f"absen:{hari}", "ikon": "📋", "judul": "Lu belum absen hari ini", "isi": "Absen pakai kode, selfie, dan lokasi kampus.", "tujuan": "absensi"})
     if not udah_bayar_hari_ini:
         n_.append({"id": f"kas:{hari}", "ikon": "💰", "judul": "Kas hari ini belum dibayar", "isi": "Iuran harian Rp 2.000.", "tujuan": "kas"})
-    if role == "bendahara" and kas_pending:
+    if role in ("ketua", "bendahara") and kas_pending:
         n_.append({"id": f"verif:{hari}:{len(kas_pending)}", "ikon": "⏳", "judul": f"{len(kas_pending)} pembayaran kas menunggu verifikasi", "isi": "Buka halaman Kas untuk menerima atau menolak.", "tujuan": "kas"})
     if role == "ketua":
         sudah_a = {x["nama"] for x in absen_hari_ini}
@@ -514,7 +514,7 @@ def hal_beranda():
     for baris in (menu[:3], menu[3:]):
         for kolom, (p, ikon, label) in zip(st.columns(3), baris):
             kolom.button(label, key=f"btn_{p}", on_click=pergi, args=(p,), use_container_width=True)
-    if role == "bendahara" and kas_pending: st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
+    if role in ("ketua", "bendahara") and kas_pending: st.warning(f"Ada {len(kas_pending)} pembayaran kas menunggu verifikasi.")
     md('<div class="hdr">Belum Bayar Kas & Belum Absen Hari Ini</div>')
     sudah_bayar = {x["nama"] for x in st.session_state.kas if x["tanggal"] == hari and x["jenis"] == "Masuk" and x.get("status") != "Ditolak"}
     daftar_orang("<span class='merah'>⚠️</span> Belum Bayar Kas", [x for x in NAMA if x not in sudah_bayar], "Belum bayar")
@@ -652,11 +652,11 @@ def hal_kas():
             for i, x in enumerate(st.session_state.kas):
                 if x.get("status") != "Menunggu Verifikasi": continue
                 md(baris_orang(x["nama"], x["ket"], f'<b class="hijau" style="font-size:16px">+{format_rp(x["jumlah"])}</b>'))
-                if role == "bendahara":
+                if role in ("ketua", "bendahara"):
                     a, b = st.columns(2)
                     a.button("✓ Terima", key=f"ver_{i}", on_click=ubah_status, args=(i,"Terverifikasi"), use_container_width=True)
                     b.button("✕ Tolak", key=f"tol_{i}", on_click=ubah_status, args=(i,"Ditolak"), use_container_width=True)
-    if role == "bendahara":
+    if role in ("ketua", "bendahara"):
         a, b = st.columns(2)
         with a.popover("＋ Masuk", use_container_width=True):
             with st.form("masuk"):
@@ -671,7 +671,7 @@ def hal_kas():
         ada = sudah_ada_bayar()
         if ada is None: st.error("Sheet gagal dibaca, pembayaran ditahan supaya tidak tercatat dobel. Coba lagi sebentar.")
         else:
-            if not ada: tambah_kas(st.session_state.nama, "Masuk", 2000, "Kas Harian", "Terverifikasi" if role == "bendahara" else "Menunggu Verifikasi")
+            if not ada: tambah_kas(st.session_state.nama, "Masuk", 2000, "Kas Harian", "Terverifikasi" if role in ("ketua", "bendahara") else "Menunggu Verifikasi")
             st.rerun()
     md('<div class="hdr">Riwayat Transaksi</div>')
     isi = ""
