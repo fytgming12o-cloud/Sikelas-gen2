@@ -17,7 +17,7 @@ import streamlit.components.v1 as components
 
 SHEET_ID = "1zXcZ3UH8XYi_52kttomd1YtRXUTGdTzt26TDiuAD1Fc"
 FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
-APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyjBQvx0Y3yuHCihq_VxRkndIPZ-EBy6RP5dBBAWc0TOgcaR1QhV55l_Kmy0jCLps7V/exec"
+APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyGuvZX5NeXHGRNRrwoMwrRTcDn9qo0AhB9qqWXC8_VLVmrQr70mqWGqBgLhs05Sy_P/exec"
 
 # LOGO FIX - GAK PAKE .COM LAGI!
 LOGO_URL = "https://i.ibb.co/bjzH74Xh/logo.jpg"
@@ -106,11 +106,11 @@ def token_valid(tok):
 def pasang_ikon_layar():
     components.html(IKON_JS, height=0)
 
-def kirim_ke_sheet(data_dict, sheet_tujuan, timeout=25):
+def kirim_ke_sheet(data_dict, sheet_tujuan):
     try:
         data_dict['sheet'] = sheet_tujuan
         data_dict['folder_id'] = FOLDER_ID
-        r = requests.post(APPS_SCRIPT_URL, json=data_dict, timeout=timeout)
+        r = requests.post(APPS_SCRIPT_URL, json=data_dict, timeout=25)
         return r.json()
     except Exception: return None
 
@@ -233,18 +233,9 @@ def deteksi_role(nama:str)->dict:
     role=st.session_state.ROLES.get(normal_nama(nama),"siswa"); meta=ROLE_META.get(role,ROLE_META["siswa"]); return {"role":role,**meta}
 def jarak_km(lat1:float,lon1:float,lat2:float,lon2:float)->float:
     r=6371.0; dlat=math.radians(lat2-lat1); dlon=math.radians(lon2-lon1); a=math.sin(dlat/2)**2+math.cos(math.radians(lat1))*math.cos(math.radians(lat2))*math.sin(dlon/2)**2; return r*2*math.asin(math.sqrt(a))
-BALIK_FOTO_KAMERA = True  # kamera bawaan Streamlit menghasilkan gambar mirror; True = dibalik lagi saat disimpan. Kalau fotonya malah jadi terbalik, ganti ke False.
-def balik_foto(raw):
-    if not BALIK_FOTO_KAMERA: return raw
-    try:
-        import io
-        from PIL import Image, ImageOps
-        im = ImageOps.mirror(ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")); out = io.BytesIO(); im.save(out, "JPEG", quality=92); return out.getvalue()
-    except Exception: return raw
-
 def encode_foto(uploaded_file)->dict|None:
     if uploaded_file is None: return None
-    raw=balik_foto(uploaded_file.getvalue()); mime="image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
+    raw=uploaded_file.getvalue(); mime=uploaded_file.type or "image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
 
 def kode_aktif():
     """Kode absen aktif: dari sheet PENGATURAN (permanen); kalau kosong/tidak terbaca pakai bawaan."""
@@ -336,10 +327,6 @@ button[kind="tertiary"]{color:#9DB4FF!important}
 .kodebar{display:flex;justify-content:space-between;align-items:center;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.35);color:#4ADE80;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px}
 .item.big{padding:12px 0}.item.big b{font-size:16px}.item.big small{font-size:13px}.kanan2{text-align:right}
 .garis2{height:1px;background:#243452;margin:8px 0}.duo2{display:flex;gap:12px}.duo2>div{flex:1}.pisah{flex:none!important;width:1px;background:#243452}
-div[role="dialog"]{background:#131C30!important;color:#E8EEFA!important}
-div[role="dialog"] h2,div[role="dialog"] label,div[role="dialog"] p,div[role="dialog"] span{color:#E8EEFA!important}
-div[role="dialog"] button[aria-label="Close"]{color:#E8EEFA!important}
-[data-testid="stCameraInput"] video,[data-testid="stCameraInput"] img{transform:scaleX(-1)!important}
 [class*="st-key-kartu_"]{background:rgba(22,31,52,.92);border:1px solid #243452;border-radius:16px;padding:14px;margin-bottom:8px}
 .stApp [class*="st-key-ver_"] button{background:rgba(34,197,94,.14)!important;color:#4ADE80!important;border:1px solid #166534!important}
 .stApp [class*="st-key-tol_"] button{background:rgba(239,68,68,.14)!important;color:#F87171!important;border:1px solid #7F1D1D!important}
@@ -717,38 +704,13 @@ def hapus_tugas(x):
     elif (r.get("versi") or 0) < 4: st.session_state.pesan = ("warning", "Apps Script belum versi 4. Deploy Code.gs yang baru dulu.")
     else: st.session_state.pesan = ("error", f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
 
-@st.dialog("Tambah Tugas / Materi")
-def dialog_tambah(daftar_mk):
-    jenis_baru = st.radio("Jenis", ["Tugas", "Materi"], horizontal=True, key="jenis_baru")
-    mk = st.selectbox("Mata kuliah", daftar_mk + ["Lainnya"])
-    judul = st.text_input("Judul", placeholder="Contoh: Tugas 1 - Algoritma" if jenis_baru == "Tugas" else "Contoh: Modul Pertemuan 3")
-    tenggat = st.date_input("Tenggat", value=None, format="DD-MM-YYYY") if jenis_baru == "Tugas" else None
-    cat = st.text_area("Catatan (boleh tempel link Drive di sini)")
-    up = st.file_uploader("Upload File (maks 20 MB per file, total 30 MB, 3 file)", accept_multiple_files=True)
-    if st.button("Simpan", type="primary", use_container_width=True, key="simpan_tm"):
-        up = list(up or [])
-        if not judul.strip(): st.error("Judul wajib diisi."); return
-        if len(up) > 3 or any(f.size > 20 * 1024 * 1024 for f in up) or sum(f.size for f in up) > 30 * 1024 * 1024: st.error("Maksimal 3 file, 20 MB per file, dan total 30 MB."); return
-        if any(f.name.rsplit(".", 1)[-1].lower() in ("exe", "bat", "cmd", "msi", "apk", "js", "vbs", "scr", "sh") for f in up): st.error("Jenis file itu tidak diizinkan."); return
-        import uuid
-        data = {"id": uuid.uuid4().hex[:10], "tanggal": hari, "jenis": jenis_baru, "matkul": mk, "judul": judul.strip(), "deadline": tenggat.strftime("%d-%m-%Y") if tenggat else "", "catatan": cat.strip(), "oleh": st.session_state.nama,
-                "berkas": [{"name": f.name, "mime": f.type or "application/octet-stream", "data": base64.b64encode(f.getvalue()).decode()} for f in up]}
-        with st.spinner("Menyimpan... file besar bisa butuh beberapa menit"): r = kirim_ke_sheet(data, "TUGAS", timeout=300)
-        if r is None: st.error("Tidak bisa terhubung ke Apps Script/Sheet, belum tersimpan. Coba lagi.")
-        elif (r.get("versi") or 0) < 4: st.warning("Apps Script belum versi 4, jadi belum tersimpan. Deploy Code.gs yang baru dulu.")
-        elif r.get("result") != "OK": st.error(f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
-        else:
-            st.session_state.tugas_lokal.append({"id": data["id"], "jenis": jenis_baru, "matkul": mk, "judul": data["judul"], "deadline": data["deadline"], "catatan": data["catatan"], "pemilik": st.session_state.nama, "files": r.get("files", [])})
-            load_sheet_fresh.clear(); st.session_state.pesan = ("success", "Tersimpan permanen di Sheet."); st.rerun()
-
 def hal_matkul():
     kepala("Tugas & Materi")
     pesan = st.session_state.pop("pesan", None)
     if pesan: getattr(st, pesan[0])(pesan[1])
-    daftar_mk = list(dict.fromkeys(j["Matkul"] for j in JADWAL_SABTU + JADWAL_KAMIS))
-    if st.button("＋ Tambah Tugas / Materi", type="primary", use_container_width=True, key="btn_tambah_tm"): dialog_tambah(daftar_mk)
     saring = st.segmented_control("Jenis", ["Semua", "Tugas", "Materi"], default="Semua", label_visibility="collapsed", key="saring_tm") or "Semua"
     cari = st.text_input("Cari", placeholder="🔍 Cari tugas, materi, mata kuliah...", label_visibility="collapsed", key="cari_matkul").strip().lower()
+    daftar_mk = list(dict.fromkeys(j["Matkul"] for j in JADWAL_SABTU + JADWAL_KAMIS))
     tampil = 0
     for i, m in enumerate(reversed(semua_tugas())):
         jenis = m["jenis"]
@@ -764,12 +726,34 @@ def hal_matkul():
         catat = f'<div class="sub" style="margin-top:4px">📝 {aman(m["catatan"])}</div>' if m["catatan"] else ""
         with st.container(key=f"kartu_mk_{i}"):
             md(f'<div>{pil} <b style="font-size:16px">{aman(m["judul"])}</b></div><div class="sub">{aman(m["matkul"])} • oleh {aman(m["pemilik"].title())}</div>{tenggat}{catat}')
-            for u in re.findall(r"https://[^\s]+", m["catatan"])[:3]: st.link_button("🔗 Buka link", u, use_container_width=True)
             for n, f in enumerate(berkas):
                 if str(f["url"]).startswith("https://"): st.link_button(f"{ikon_file(f.get('name', ''))} {f.get('name', 'File')}", f["url"], use_container_width=True)
             if m["pemilik"] == st.session_state.nama or role == "ketua":
                 st.button("🗑 Hapus", key=f"hps_tm_{m['id']}", type="tertiary", on_click=hapus_tugas, args=(m,))
     if not tampil: md('<div class="card sub">Belum ada tugas atau materi.</div>')
+    st.button("＋ Tambah Tugas / Materi", type="primary", use_container_width=True, on_click=lambda: st.session_state.update(tambah=not st.session_state.get("tambah", False)))
+    if st.session_state.get("tambah"):
+        jenis_baru = st.radio("Jenis", ["Tugas", "Materi"], horizontal=True, key="jenis_baru")
+        with st.form("matkul_form", clear_on_submit=True):
+            mk = st.selectbox("Mata kuliah", daftar_mk + ["Lainnya"])
+            judul = st.text_input("Judul", placeholder="Contoh: Tugas 1 - Algoritma" if jenis_baru == "Tugas" else "Contoh: Modul Pertemuan 3")
+            tenggat = st.date_input("Tenggat", value=None, format="DD-MM-YYYY") if jenis_baru == "Tugas" else None
+            cat = st.text_area("Catatan"); up = st.file_uploader("Upload File (maks 5 MB per file, 3 file)", accept_multiple_files=True, type=["pdf","doc","docx","ppt","pptx","xls","xlsx","txt","csv","jpg","jpeg","png","webp","zip"])
+            if st.form_submit_button("Simpan", type="primary", use_container_width=True):
+                up = list(up or [])
+                if not judul.strip(): st.error("Judul wajib diisi.")
+                elif len(up) > 3 or any(len(f.getvalue()) > 5 * 1024 * 1024 for f in up): st.error("Maksimal 3 file dan 5 MB per file.")
+                else:
+                    import uuid
+                    data = {"id": uuid.uuid4().hex[:10], "tanggal": hari, "jenis": jenis_baru, "matkul": mk, "judul": judul.strip(), "deadline": tenggat.strftime("%d-%m-%Y") if tenggat else "", "catatan": cat.strip(), "oleh": st.session_state.nama,
+                            "berkas": [{"name": f.name, "mime": f.type or "application/octet-stream", "data": base64.b64encode(f.getvalue()).decode()} for f in up]}
+                    r = kirim_ke_sheet(data, "TUGAS")
+                    if r is None: st.error("Tidak bisa terhubung ke Apps Script/Sheet, belum tersimpan. Coba lagi.")
+                    elif (r.get("versi") or 0) < 4: st.warning("Apps Script belum versi 4, jadi belum tersimpan. Deploy Code.gs yang baru dulu.")
+                    elif r.get("result") != "OK": st.error(f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
+                    else:
+                        st.session_state.tugas_lokal.append({"id": data["id"], "jenis": jenis_baru, "matkul": mk, "judul": data["judul"], "deadline": data["deadline"], "catatan": data["catatan"], "pemilik": st.session_state.nama, "files": r.get("files", [])})
+                        load_sheet_fresh.clear(); st.session_state.tambah = False; st.session_state.pesan = ("success", "Tersimpan permanen di Sheet."); st.rerun()
 
 def hal_pengumuman():
     kepala("Pengumuman Kelas")
