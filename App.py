@@ -106,11 +106,11 @@ def token_valid(tok):
 def pasang_ikon_layar():
     components.html(IKON_JS, height=0)
 
-def kirim_ke_sheet(data_dict, sheet_tujuan):
+def kirim_ke_sheet(data_dict, sheet_tujuan, timeout=25):
     try:
         data_dict['sheet'] = sheet_tujuan
         data_dict['folder_id'] = FOLDER_ID
-        r = requests.post(APPS_SCRIPT_URL, json=data_dict, timeout=25)
+        r = requests.post(APPS_SCRIPT_URL, json=data_dict, timeout=timeout)
         return r.json()
     except Exception: return None
 
@@ -233,9 +233,18 @@ def deteksi_role(nama:str)->dict:
     role=st.session_state.ROLES.get(normal_nama(nama),"siswa"); meta=ROLE_META.get(role,ROLE_META["siswa"]); return {"role":role,**meta}
 def jarak_km(lat1:float,lon1:float,lat2:float,lon2:float)->float:
     r=6371.0; dlat=math.radians(lat2-lat1); dlon=math.radians(lon2-lon1); a=math.sin(dlat/2)**2+math.cos(math.radians(lat1))*math.cos(math.radians(lat2))*math.sin(dlon/2)**2; return r*2*math.asin(math.sqrt(a))
+BALIK_FOTO_KAMERA = True  # kamera bawaan Streamlit menghasilkan gambar mirror; True = dibalik lagi saat disimpan. Kalau fotonya malah jadi terbalik, ganti ke False.
+def balik_foto(raw):
+    if not BALIK_FOTO_KAMERA: return raw
+    try:
+        import io
+        from PIL import Image, ImageOps
+        im = ImageOps.mirror(ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")); out = io.BytesIO(); im.save(out, "JPEG", quality=92); return out.getvalue()
+    except Exception: return raw
+
 def encode_foto(uploaded_file)->dict|None:
     if uploaded_file is None: return None
-    raw=uploaded_file.getvalue(); mime=uploaded_file.type or "image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
+    raw=balik_foto(uploaded_file.getvalue()); mime="image/jpeg"; b64=base64.b64encode(raw).decode("utf-8"); return {"name":uploaded_file.name if hasattr(uploaded_file,"name") else "foto_kamera.jpg","mime":mime,"data_url":f"data:{mime};base64,{b64}"}
 
 def kode_aktif():
     """Kode absen aktif: dari sheet PENGATURAN (permanen); kalau kosong/tidak terbaca pakai bawaan."""
@@ -327,6 +336,10 @@ button[kind="tertiary"]{color:#9DB4FF!important}
 .kodebar{display:flex;justify-content:space-between;align-items:center;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.35);color:#4ADE80;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:14px}
 .item.big{padding:12px 0}.item.big b{font-size:16px}.item.big small{font-size:13px}.kanan2{text-align:right}
 .garis2{height:1px;background:#243452;margin:8px 0}.duo2{display:flex;gap:12px}.duo2>div{flex:1}.pisah{flex:none!important;width:1px;background:#243452}
+div[role="dialog"]{background:#131C30!important;color:#E8EEFA!important}
+div[role="dialog"] h2,div[role="dialog"] label,div[role="dialog"] p,div[role="dialog"] span{color:#E8EEFA!important}
+div[role="dialog"] button[aria-label="Close"]{color:#E8EEFA!important}
+[data-testid="stCameraInput"] video,[data-testid="stCameraInput"] img{transform:scaleX(-1)!important}
 [class*="st-key-kartu_"]{background:rgba(22,31,52,.92);border:1px solid #243452;border-radius:16px;padding:14px;margin-bottom:8px}
 .stApp [class*="st-key-ver_"] button{background:rgba(34,197,94,.14)!important;color:#4ADE80!important;border:1px solid #166534!important}
 .stApp [class*="st-key-tol_"] button{background:rgba(239,68,68,.14)!important;color:#F87171!important;border:1px solid #7F1D1D!important}
@@ -551,83 +564,6 @@ b.onclick = function(){
 kirim("streamlit:componentReady", {apiVersion:1}); tinggi();
 </script></body></html>"""
 
-CAM_HTML = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-body{margin:0;font-family:"Source Sans Pro",system-ui,sans-serif;color:#E8EEFA}
-.v{position:relative;width:100%;aspect-ratio:3/4;background:#0A1020;border-radius:14px;overflow:hidden;border:1px solid #243452}
-video,img{width:100%;height:100%;object-fit:cover;display:none}
-.row{display:flex;gap:8px;margin-top:8px}
-button{flex:1;min-height:46px;border:0;border-radius:12px;color:#fff;font-weight:800;font-size:14px;font-family:inherit;background:linear-gradient(90deg,#3B6FE8,#8B5CF6)}
-button.s{flex:none;width:52px;background:#26334D}
-.t{color:#9FB0CC;font-size:12px;margin-top:6px;text-align:center;min-height:16px}
-.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8FA0BC;font-size:14px;text-align:center;padding:12px}
-</style></head><body>
-<div class="v"><div class="ph" id="ph">Tekan "Buka Kamera" untuk selfie</div><video id="v" autoplay playsinline muted></video><img id="i"></div>
-<div class="row"><button id="b">📷 Buka Kamera</button><button class="s" id="g" title="Ganti kamera" style="display:none">🔄</button></div>
-<div class="t" id="t"></div>
-<script>
-function kirim(type, data){ window.parent.postMessage(Object.assign({isStreamlitMessage:true, type:type}, data), "*"); }
-function tinggi(){ kirim("streamlit:setFrameHeight", {height: document.body.scrollHeight + 4}); }
-var v=document.getElementById("v"), im=document.getElementById("i"), b=document.getElementById("b"), g=document.getElementById("g"), t=document.getElementById("t"), ph=document.getElementById("ph");
-var stream=null, mode="user", tahap="awal";
-function pesan(s){ t.textContent=s; tinggi(); }
-function mati(){ if(stream){ stream.getTracks().forEach(function(x){x.stop();}); stream=null; } }
-function buka(){
-  mati();
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) return pesan("Browser ini tidak mendukung kamera.");
-  pesan("Membuka kamera...");
-  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:mode},width:{ideal:4096},height:{ideal:3072}},audio:false}).then(function(s){
-    stream=s; v.srcObject=s; v.style.display="block"; im.style.display="none"; ph.style.display="none";
-    v.style.transform="none"; tahap="live"; b.textContent="📸 Ambil Foto"; g.style.display="block"; pesan("");
-    try { var tr=s.getVideoTracks()[0], cap=tr.getCapabilities?tr.getCapabilities():{}, adv={};
-      if(cap.focusMode&&cap.focusMode.indexOf("continuous")>-1) adv.focusMode="continuous";
-      if(cap.exposureMode&&cap.exposureMode.indexOf("continuous")>-1) adv.exposureMode="continuous";
-      if(cap.whiteBalanceMode&&cap.whiteBalanceMode.indexOf("continuous")>-1) adv.whiteBalanceMode="continuous";
-      if(Object.keys(adv).length) tr.applyConstraints({advanced:[adv]}).catch(function(){}); } catch(x){}
-  }).catch(function(e){ pesan(e&&e.name==="NotAllowedError"?"Izin kamera ditolak. Aktifkan lewat pengaturan situs di browser.":"Kamera tidak bisa dibuka. Pastikan tidak dipakai aplikasi lain."); });
-}
-function selesai(url){
-  im.src=url; im.style.display="block"; v.style.display="none"; mati(); tahap="hasil";
-  b.textContent="🔁 Ulangi Foto"; g.style.display="none"; b.disabled=false; pesan("Foto diambil ✓");
-  kirim("streamlit:setComponentValue",{value:{data_url:url},dataType:"json"});
-}
-function kecil(src,w,h){
-  var skala=Math.min(1,1600/Math.max(w,h)), c=document.createElement("canvas"); c.width=Math.round(w*skala); c.height=Math.round(h*skala);
-  var x=c.getContext("2d"); x.imageSmoothingQuality="high"; x.drawImage(src,0,0,c.width,c.height);
-  return c.toDataURL("image/jpeg",0.92);
-}
-function dariVideo(){ var w=v.videoWidth,h=v.videoHeight; if(!w||!h) return pesan("Kamera belum siap, coba lagi."); selesai(kecil(v,w,h)); }
-function ambil(){
-  b.disabled=true; pesan("Memproses foto...");
-  var tr=stream&&stream.getVideoTracks()[0];
-  if(tr&&window.ImageCapture){
-    try {
-      new ImageCapture(tr).takePhoto({fillLightMode:"auto",redEyeReduction:false}).then(function(blob){
-        return createImageBitmap(blob,{imageOrientation:"from-image"});
-      }).then(function(bmp){ selesai(kecil(bmp,bmp.width,bmp.height)); }).catch(function(){ b.disabled=false; dariVideo(); });
-      return;
-    } catch(x){}
-  }
-  b.disabled=false; dariVideo();
-}
-b.onclick=function(){ if(tahap==="live") ambil(); else buka(); };
-g.onclick=function(){ mode=(mode==="user")?"environment":"user"; buka(); };
-window.addEventListener("message",function(e){ if(e.data.type==="streamlit:render") tinggi(); });
-kirim("streamlit:componentReady",{apiVersion:1}); tinggi();
-</script></body></html>"""
-
-@st.cache_resource
-def buat_kamera():
-    folder = os.path.join(tempfile.gettempdir(), "sikelas_kamera")
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f: f.write(CAM_HTML)
-    return components.declare_component("sikelas_kamera", path=folder)
-
-class FotoKamera:
-    """Bungkus hasil kamera supaya bentuknya sama seperti file upload Streamlit."""
-    type = "image/jpeg"; name = "foto_kamera.jpg"
-    def __init__(self, data_url): self._b = base64.b64decode(data_url.split(",", 1)[1])
-    def getvalue(self): return self._b
-
 @st.cache_resource
 def buat_tombol_gps():
     folder = os.path.join(tempfile.gettempdir(), "sikelas_gps")
@@ -666,11 +602,7 @@ def hal_absensi():
     md(f'<div class="kodebar"><span>🪪 KODE ABSEN: <b>{aman(KODE_AKTIF)}</b></span><span class="tag g">Aktif</span></div>')
     kode = st.text_input("Kode Absen", placeholder="Masukkan kode absen").strip().upper()
     md('<div class="hdr" style="margin:4px 0 6px">Camera Selfie</div>')
-    hasil_kamera = buat_kamera()(key="kamera", default=None)
-    foto = None
-    if hasil_kamera and str(hasil_kamera.get("data_url", "")).startswith("data:image/jpeg;base64,"):
-        try: foto = FotoKamera(hasil_kamera["data_url"])
-        except Exception: foto = None
+    foto = st.camera_input("Camera Selfie", label_visibility="collapsed")
     if foto is not None:
         md(f'<div class="card" style="display:flex;gap:12px;align-items:center"><span style="font-size:28px">📷</span><div><b>Foto Berhasil Diambil <span class="hijau">✓</span></b><div class="sub">{sekarang().strftime("%d-%m-%Y %H:%M")}</div></div></div>')
     with st.container(key="kartu_lokasi"):
@@ -791,16 +723,17 @@ def dialog_tambah(daftar_mk):
     mk = st.selectbox("Mata kuliah", daftar_mk + ["Lainnya"])
     judul = st.text_input("Judul", placeholder="Contoh: Tugas 1 - Algoritma" if jenis_baru == "Tugas" else "Contoh: Modul Pertemuan 3")
     tenggat = st.date_input("Tenggat", value=None, format="DD-MM-YYYY") if jenis_baru == "Tugas" else None
-    cat = st.text_area("Catatan")
-    up = st.file_uploader("Upload File (maks 5 MB per file, 3 file)", accept_multiple_files=True, type=["pdf","doc","docx","ppt","pptx","xls","xlsx","txt","csv","jpg","jpeg","png","webp","zip"])
+    cat = st.text_area("Catatan (boleh tempel link Drive di sini)")
+    up = st.file_uploader("Upload File (maks 20 MB per file, total 30 MB, 3 file)", accept_multiple_files=True)
     if st.button("Simpan", type="primary", use_container_width=True, key="simpan_tm"):
         up = list(up or [])
         if not judul.strip(): st.error("Judul wajib diisi."); return
-        if len(up) > 3 or any(len(f.getvalue()) > 5 * 1024 * 1024 for f in up): st.error("Maksimal 3 file dan 5 MB per file."); return
+        if len(up) > 3 or any(f.size > 20 * 1024 * 1024 for f in up) or sum(f.size for f in up) > 30 * 1024 * 1024: st.error("Maksimal 3 file, 20 MB per file, dan total 30 MB."); return
+        if any(f.name.rsplit(".", 1)[-1].lower() in ("exe", "bat", "cmd", "msi", "apk", "js", "vbs", "scr", "sh") for f in up): st.error("Jenis file itu tidak diizinkan."); return
         import uuid
         data = {"id": uuid.uuid4().hex[:10], "tanggal": hari, "jenis": jenis_baru, "matkul": mk, "judul": judul.strip(), "deadline": tenggat.strftime("%d-%m-%Y") if tenggat else "", "catatan": cat.strip(), "oleh": st.session_state.nama,
                 "berkas": [{"name": f.name, "mime": f.type or "application/octet-stream", "data": base64.b64encode(f.getvalue()).decode()} for f in up]}
-        with st.spinner("Menyimpan..."): r = kirim_ke_sheet(data, "TUGAS")
+        with st.spinner("Menyimpan... file besar bisa butuh beberapa menit"): r = kirim_ke_sheet(data, "TUGAS", timeout=300)
         if r is None: st.error("Tidak bisa terhubung ke Apps Script/Sheet, belum tersimpan. Coba lagi.")
         elif (r.get("versi") or 0) < 4: st.warning("Apps Script belum versi 4, jadi belum tersimpan. Deploy Code.gs yang baru dulu.")
         elif r.get("result") != "OK": st.error(f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
@@ -831,6 +764,7 @@ def hal_matkul():
         catat = f'<div class="sub" style="margin-top:4px">📝 {aman(m["catatan"])}</div>' if m["catatan"] else ""
         with st.container(key=f"kartu_mk_{i}"):
             md(f'<div>{pil} <b style="font-size:16px">{aman(m["judul"])}</b></div><div class="sub">{aman(m["matkul"])} • oleh {aman(m["pemilik"].title())}</div>{tenggat}{catat}')
+            for u in re.findall(r"https://[^\s]+", m["catatan"])[:3]: st.link_button("🔗 Buka link", u, use_container_width=True)
             for n, f in enumerate(berkas):
                 if str(f["url"]).startswith("https://"): st.link_button(f"{ikon_file(f.get('name', ''))} {f.get('name', 'File')}", f["url"], use_container_width=True)
             if m["pemilik"] == st.session_state.nama or role == "ketua":
