@@ -17,6 +17,14 @@ import streamlit.components.v1 as components
 
 SHEET_ID = "1zXcZ3UH8XYi_52kttomd1YtRXUTGdTzt26TDiuAD1Fc"
 FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
+def _rahasia(k):
+    try: return str(st.secrets[k]).strip()
+    except Exception: return ""
+SB_URL = re.sub(r"/(rest|storage)/v1.*$", "", _rahasia("SUPABASE_URL").rstrip("/")); SB_KEY = _rahasia("SUPABASE_KEY")
+USE_SB = bool(SB_URL and SB_KEY)   # terisi di Secrets Streamlit -> pakai Supabase; kosong -> pakai Google Sheet seperti dulu
+SB_BUCKET = "berkas"
+NAMA_DB = "Supabase" if USE_SB else "Sheet"
+FOTO_AWAL = ("data:image/", "https://drive.google.com/") + ((SB_URL + "/storage/",) if USE_SB else ())
 APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyjBQvx0Y3yuHCihq_VxRkndIPZ-EBy6RP5dBBAWc0TOgcaR1QhV55l_Kmy0jCLps7V/exec"
 
 # LOGO FIX - GAK PAKE .COM LAGI!
@@ -106,7 +114,7 @@ def token_valid(tok):
 def pasang_ikon_layar():
     components.html(IKON_JS, height=0)
 
-def kirim_ke_sheet(data_dict, sheet_tujuan, timeout=25):
+def _sheet_kirim(data_dict, sheet_tujuan, timeout=25):
     try:
         data_dict['sheet'] = sheet_tujuan
         data_dict['folder_id'] = FOLDER_ID
@@ -114,8 +122,7 @@ def kirim_ke_sheet(data_dict, sheet_tujuan, timeout=25):
         return r.json()
     except Exception: return None
 
-@st.cache_data(ttl=15, show_spinner=False)
-def load_sheet_fresh(sheet_name):
+def _sheet_load(sheet_name):
     try:
         url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={sheet_name}"
         df = pd.read_csv(url)
@@ -123,6 +130,123 @@ def load_sheet_fresh(sheet_name):
         return df
     except Exception as e:
         df = pd.DataFrame(); df.attrs["error"] = str(e)[:200]; return df
+
+
+# ===================== Supabase (aktif kalau SUPABASE_URL & SUPABASE_KEY ada di Secrets) =====================
+import uuid
+from urllib.parse import quote
+SB_URUT = {"users": "nama", "absensi": "id", "kas": "id", "pengumuman": "id", "profil": "nama", "tugas": "dibuat", "pengaturan": "kunci"}
+
+def _sb_head(extra=None):
+    h = {"apikey": SB_KEY}
+    if SB_KEY.startswith("eyJ"): h["Authorization"] = "Bearer " + SB_KEY
+    h.update(extra or {}); return h
+
+def _sb(metode, tabel, params=None, body=None, extra=None, timeout=30):
+    r = requests.request(metode, f"{SB_URL}/rest/v1/{tabel}", params=params, json=body, headers=_sb_head({"Content-Type": "application/json", **(extra or {})}), timeout=timeout)
+    if r.status_code >= 300 and r.status_code != 409: raise RuntimeError(f"Supabase {r.status_code}: {r.text[:160]}")
+    return r
+
+def _sb_load(nama):
+    tabel = nama.lower(); semua = []; mulai = 0
+    try:
+        while True:
+            r = requests.get(f"{SB_URL}/rest/v1/{tabel}", params={"select": "*", "order": SB_URUT.get(tabel, "id") + ".asc"},
+                             headers=_sb_head({"Range-Unit": "items", "Range": f"{mulai}-{mulai + 999}"}), timeout=30)
+            if r.status_code not in (200, 206): raise RuntimeError(f"{r.status_code} {r.text[:120]}")
+            baris = r.json(); semua += baris
+            if len(baris) < 1000: break
+            mulai += 1000
+        df = pd.DataFrame(semua)
+        return df.fillna("") if not df.empty else df
+    except Exception as e:
+        df = pd.DataFrame(); df.attrs["error"] = str(e)[:200]; return df
+
+def _slug(t): return re.sub(r"[^A-Za-z0-9._-]+", "_", str(t)).strip("_")[:80] or "file"
+def _b64bytes(x): return base64.b64decode(x.split(",", 1)[1] if "," in x[:80] else x)
+
+def _sb_upload(path, raw, mime):
+    jalur = quote(path)
+    r = requests.post(f"{SB_URL}/storage/v1/object/{SB_BUCKET}/{jalur}", data=raw, headers=_sb_head({"Content-Type": mime or "application/octet-stream", "x-upsert": "true"}), timeout=180)
+    if r.status_code not in (200, 201): raise RuntimeError(f"Storage {r.status_code}: {r.text[:160]}")
+    return f"{SB_URL}/storage/v1/object/public/{SB_BUCKET}/{jalur}"
+
+def _sb_kirim(d, sheet, timeout=25):
+    ok = {"result": "OK", "versi": 4}
+    try:
+        act = d.get("action")
+        if act == "ping":
+            _sb("GET", "users", {"select": "nama", "limit": "1"}, timeout=timeout); return ok
+        if act == "ganti_sandi":
+            r = _sb("PATCH", "users", {"nama": "eq." + normal_nama(d["nama"])}, {"sandi": str(d["sandi_baru"])}, {"Prefer": "return=representation"})
+            return ok if r.json() else {"result": "ERROR", "error": "Nama tidak ditemukan di USERS"}
+        if act == "update_status_kas":
+            cari = _sb("GET", "kas", {"select": "id", "tanggal": "eq." + str(d["tanggal"]), "nama": "eq." + normal_nama(d["nama"]), "jenis": "eq." + str(d["jenis"]),
+                                      "jumlah": "eq." + str(int(d["jumlah"])), "status": "eq.Menunggu Verifikasi", "limit": "1"}).json()
+            if cari: _sb("PATCH", "kas", {"id": "eq." + str(cari[0]["id"])}, {"status": d["status"]})
+            return ok
+        if act == "set_kode":
+            kode = str(d.get("kode", "")).strip().upper()
+            if normal_nama(d.get("oleh", "")) != "FITRA RAMDAN" or not kode: return {"result": "ERROR", "error": "Hanya ketua yang boleh mengganti kode"}
+            _sb("POST", "pengaturan", {"on_conflict": "kunci"}, {"kunci": "kode_absen", "nilai": kode}, {"Prefer": "resolution=merge-duplicates"}); return ok
+        if act == "hapus_tugas":
+            cari = _sb("GET", "tugas", {"select": "id,oleh", "id": "eq." + str(d["id"]), "limit": "1"}).json()
+            if not cari or (normal_nama(d.get("oleh", "")) not in (normal_nama(cari[0]["oleh"]), "FITRA RAMDAN")): return {"result": "ERROR", "error": "Tugas tidak ditemukan atau bukan milikmu"}
+            _sb("DELETE", "tugas", {"id": "eq." + str(d["id"])}); return ok
+
+        if sheet == "ABSENSI":
+            nama = normal_nama(d["nama"]); tgl = str(d["tanggal"])
+            cur = _sb("GET", "absensi", {"select": "id,foto", "tanggal": "eq." + tgl, "nama": "eq." + nama, "limit": "1"}).json()
+            if cur and str(d.get("keterangan", "")).startswith("GPS"): return {**ok, "foto": cur[0].get("foto", "")}
+            foto = ""
+            if d.get("foto_base64"):
+                try: foto = _sb_upload(f"absensi/{_slug(tgl)}/{_slug(nama)}-{uuid.uuid4().hex[:8]}.jpg", _b64bytes(d["foto_base64"]), "image/jpeg")
+                except Exception as e: foto = "Gagal simpan foto: " + str(e)[:100]
+            baris = {"status": d["status"], "jam": d["jam"], "jarak_km": str(d.get("jarak_km", "")), "keterangan": d.get("keterangan", "")}
+            if foto: baris["foto"] = foto
+            if cur: _sb("PATCH", "absensi", {"id": "eq." + str(cur[0]["id"])}, baris)
+            else: _sb("POST", "absensi", None, {"tanggal": tgl, "nama": nama, **baris})
+            return {**ok, "foto": foto}
+        if sheet == "KAS":
+            nama = normal_nama(d["nama"]); tgl = str(d["tanggal"])
+            if d.get("jenis") == "Masuk" and d.get("ket") == "Kas Harian":
+                ada = _sb("GET", "kas", {"select": "id", "tanggal": "eq." + tgl, "nama": "eq." + nama, "jenis": "eq.Masuk", "ket": "eq.Kas Harian", "status": "neq.Ditolak", "limit": "1"}).json()
+                if ada: return {**ok, "result": "DUPLIKAT"}
+            r = _sb("POST", "kas", None, {"tanggal": tgl, "nama": nama, "jenis": d["jenis"], "jumlah": int(d["jumlah"]), "ket": d.get("ket", ""), "status": d.get("status", "")})
+            return {**ok, "result": "DUPLIKAT"} if r.status_code == 409 else ok
+        if sheet == "PENGUMUMAN":
+            _sb("POST", "pengumuman", None, {"tanggal": str(d["tanggal"]), "judul": d.get("judul") or "Pengumuman", "isi": d["isi"], "oleh": d.get("oleh", ""), "kategori": d.get("kategori", "")}); return ok
+        if sheet == "PROFIL":
+            nama = normal_nama(d["nama"]); foto = ""
+            if d.get("foto_base64"):
+                try: foto = _sb_upload(f"profil/{_slug(nama)}-{uuid.uuid4().hex[:8]}.jpg", _b64bytes(d["foto_base64"]), "image/jpeg")
+                except Exception: foto = ""
+            baris = {"nama": nama, "nim": d.get("nim", ""), "email": d.get("email", "")}
+            if foto: baris["foto"] = foto
+            _sb("POST", "profil", {"on_conflict": "nama"}, baris, {"Prefer": "resolution=merge-duplicates"})
+            return {**ok, "foto": foto}
+        if sheet == "TUGAS":
+            tid = str(d["id"])
+            cur = _sb("GET", "tugas", {"select": "files", "id": "eq." + tid, "limit": "1"}).json()
+            if cur:
+                try: return {**ok, "files": json.loads(cur[0].get("files") or "[]")}
+                except Exception: return {**ok, "files": []}
+            daftar = []
+            for i, f in enumerate(d.get("berkas", [])):
+                daftar.append({"name": f["name"], "url": _sb_upload(f"tugas/{_slug(tid)}/{i + 1}-{_slug(f['name'])}", _b64bytes(f["data"]), f.get("mime"))})
+            _sb("POST", "tugas", None, {"id": tid, "tanggal": str(d["tanggal"]), "jenis": d["jenis"], "matkul": d["matkul"], "judul": d["judul"], "deadline": d.get("deadline", ""),
+                                        "catatan": d.get("catatan", ""), "oleh": d["oleh"], "files": json.dumps(daftar)})
+            return {**ok, "files": daftar}
+        return {"result": "ERROR", "error": "Aksi tidak dikenal"}
+    except requests.RequestException: return None
+    except Exception as e: return {"result": "ERROR", "error": str(e)[:200]}
+
+def kirim_ke_sheet(data_dict, sheet_tujuan, timeout=25):
+    return _sb_kirim(dict(data_dict), sheet_tujuan, timeout) if USE_SB else _sheet_kirim(data_dict, sheet_tujuan, timeout)
+
+@st.cache_data(ttl=15, show_spinner=False)
+def load_sheet_fresh(sheet_name):
+    return _sb_load(sheet_name) if USE_SB else _sheet_load(sheet_name)
 
 BULAN_ID = {"januari":"January","februari":"February","maret":"March","mei":"May","juni":"June","juli":"July","agustus":"August","oktober":"October","desember":"December","agu":"Aug","okt":"Oct","des":"Dec"}
 HARI_NAMA = ("senin","selasa","rabu","kamis","jumat","jum'at","sabtu","minggu","monday","tuesday","wednesday","thursday","friday","saturday","sunday")
@@ -251,7 +375,7 @@ def load_profil_sheet():
     if not df.empty and "nama" in df.columns:
         for _, r in df.iterrows():
             n = normal_nama(r.get("nama", ""))
-            if n: hasil[n] = {"nim": "" if pd.isna(r.get("nim")) else str(r.get("nim")).removesuffix(".0"), "email": "" if pd.isna(r.get("email")) else str(r.get("email")), "foto": (str(r.get("foto")).strip() if str(r.get("foto")).strip().startswith("https://drive.google.com/") else None)}
+            if n: hasil[n] = {"nim": "" if pd.isna(r.get("nim")) else str(r.get("nim")).removesuffix(".0"), "email": "" if pd.isna(r.get("email")) else str(r.get("email")), "foto": (str(r.get("foto")).strip() if str(r.get("foto")).strip().startswith(FOTO_AWAL) else None)}
     return hasil
 
 def init_state()->None:
@@ -358,7 +482,7 @@ WARNA_AVA = ["#2563EB","#7C3AED","#DB2777","#EA580C","#0D9488","#CA8A04","#4F46E
 def avatar(nama, ukuran=38):
     n = normal_nama(str(nama).split(" (")[0])
     foto = st.session_state.profil.get(n, {}).get("foto")
-    if foto and not foto.startswith(("data:image/", "https://drive.google.com/")): foto = None
+    if foto and not foto.startswith(FOTO_AWAL): foto = None
     gaya = f"width:{ukuran}px;height:{ukuran}px;font-size:{int(ukuran*.38)}px"
     if foto: return f'<img class="ava" style="{gaya};object-fit:cover" src="{aman(foto)}">'
     ini = "".join(x[0] for x in n.split()[:2]) or "?"
@@ -478,7 +602,7 @@ def hal_notifikasi():
 
 def css_header(foto, ini, warna, jumlah):
     gambar = ""
-    if foto and foto.startswith(("data:image/", "https://drive.google.com/")) and '"' not in foto:
+    if foto and foto.startswith(FOTO_AWAL) and '"' not in foto:
         gambar = f'background-image:url("{foto}")!important;background-size:cover!important;background-position:center!important;'
     lencana = f'.stApp .st-key-btn_lonceng button::after{{content:"{jumlah if jumlah < 10 else "9+"}";position:absolute;top:0;right:0;min-width:18px;height:18px;border-radius:9px;background:#EF4444;color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #101A42}}' if jumlah else ""
     md(f"""<style>
@@ -766,7 +890,7 @@ def dialog_tambah(daftar_mk):
         elif r.get("result") != "OK": st.error(f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
         else:
             st.session_state.tugas_lokal.append({"id": data["id"], "jenis": jenis_baru, "matkul": mk, "judul": data["judul"], "deadline": data["deadline"], "catatan": data["catatan"], "pemilik": st.session_state.nama, "files": r.get("files", [])})
-            load_sheet_fresh.clear(); st.session_state.nonce_berkas = st.session_state.get("nonce_berkas", 0) + 1; st.session_state.pesan = ("success", "Tersimpan permanen di Sheet."); st.rerun()
+            load_sheet_fresh.clear(); st.session_state.nonce_berkas = st.session_state.get("nonce_berkas", 0) + 1; st.session_state.pesan = ("success", f"Tersimpan permanen di {NAMA_DB}."); st.rerun()
 
 def hal_matkul():
     kepala("Tugas & Materi")
@@ -820,7 +944,7 @@ def umpan_balik(r):
     if r is None: return ("error", "Tidak bisa terhubung ke Apps Script/Sheet, data BELUM tersimpan permanen. Coba lagi.")
     if (r.get("versi") or 0) < 2: return ("warning", "Apps Script belum versi terbaru, jadi data hanya tersimpan sementara. Di Apps Script: Terapkan → Kelola penerapan → ikon pensil → Versi baru → Terapkan.")
     if r.get("result") != "OK": return ("error", f"Sheet menolak: {r.get('error', 'tidak diketahui')}")
-    return ("success", "Tersimpan permanen di Sheet.")
+    return ("success", f"Tersimpan permanen di {NAMA_DB}.")
 
 def segarkan_profil():
     baru = load_profil_sheet()
@@ -872,14 +996,18 @@ def hal_sandi():
             else:
                 jenis, teks = umpan_balik(kirim_ke_sheet({"nama": n, "sandi_baru": baru.strip(), "action": "ganti_sandi"}, "USERS")); getattr(st, jenis)(teks)
     if role in ("ketua", "bendahara"):
-        with st.expander("🛠️ Diagnosa Sheet & Apps Script"):
+        with st.expander(f"🛠️ Diagnosa {NAMA_DB}" + ("" if USE_SB else " & Apps Script")):
             if st.button("Jalankan diagnosa", key="diag"):
                 r = kirim_ke_sheet({"action": "ping"}, "PING")
-                if r is None: st.error("Apps Script tidak bisa dihubungi (URL salah, belum diterapkan, atau akses bukan 'Siapa saja').")
+                if USE_SB:
+                    if r is None: st.error("Supabase tidak bisa dihubungi. Cek SUPABASE_URL di Secrets.")
+                    elif r.get("result") != "OK": st.error(f"Supabase menolak: {r.get('error', 'tidak diketahui')}")
+                    else: st.success("Supabase tersambung.")
+                elif r is None: st.error("Apps Script tidak bisa dihubungi (URL salah, belum diterapkan, atau akses bukan 'Siapa saja').")
                 elif (r.get("versi") or 0) < 2: st.warning("Apps Script masih VERSI LAMA. Terapkan Code.gs yang baru (Terapkan → Kelola penerapan → Versi baru).")
-                else: st.success("Apps Script versi 2 aktif.")
+                else: st.success(f"Apps Script aktif (versi {r.get('versi')}).")
                 load_sheet_fresh.clear()
-                for nm_ in ("ABSENSI", "KAS", "PROFIL"):
+                for nm_ in ("USERS", "ABSENSI", "KAS", "PENGUMUMAN", "PROFIL", "TUGAS"):
                     df = load_sheet_fresh(nm_)
                     if df.attrs.get("error"): st.error(f"{nm_}: gagal dibaca ({df.attrs['error']})"); continue
                     if df.empty: st.info(f"{nm_}: terbaca, tetapi belum ada baris data."); continue
@@ -891,7 +1019,7 @@ def hal_sandi():
                         st.dataframe(cuplikan, hide_index=True, use_container_width=True)
                     else: st.warning(f"{nm_}: kolom 'tanggal' tidak ada, cek baris judul di Sheet.")
                 st.caption(f"Hari ini menurut aplikasi: {hari}")
-    if st.button("🔄 Refresh Data dari Sheet", use_container_width=True):
+    if st.button(f"🔄 Refresh Data dari {NAMA_DB}", use_container_width=True):
         st.cache_data.clear(); segarkan_profil(); st.session_state.absensi = load_absensi_dari_sheet(); st.session_state.kas = load_kas_dari_sheet(); st.session_state.pengumuman = load_pengumuman(); st.rerun()
     if st.button("🚪 Logout", type="primary", use_container_width=True):
         st.session_state.aksi_ls = {"aksi": "hapus", "token": "", "nonce": time.time_ns()}; st.session_state.keluar = True
