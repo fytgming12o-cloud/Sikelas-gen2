@@ -1037,6 +1037,7 @@ if not st.session_state.login:
     md(f'<div style="text-align:center;margin-top:20px"><img src="{LOGO_DATA}" width="140" style="border-radius:28px"><div style="font-size:40px;font-weight:900;letter-spacing:4px">SIKELAS</div><div class="sub">Sistem Informasi Kelas • Kelompok 5 - ITB Vinus Bogor</div></div>')
     with st.form("login_form"):
         st.markdown("**Selamat Datang!**")
+        st.caption(f"Database: {NAMA_DB}")
         nama = st.text_input("Nama", placeholder="Masukkan nama Anda"); sandi = st.text_input("Sandi", type="password", placeholder="Masukkan sandi Anda")
         ingat = True
         if st.form_submit_button("MASUK  →", type="primary", use_container_width=True):
@@ -1044,6 +1045,9 @@ if not st.session_state.login:
             if n in users and users[n] == sandi.strip():
                 if ingat: st.session_state.aksi_ls = {"aksi": "simpan", "token": buat_token(n, users[n]), "nonce": time.time_ns()}
                 st.session_state.login = True; st.session_state.nama = n; pergi("beranda"); st.rerun()
+            elif not users:
+                galat = load_sheet_fresh("USERS").attrs.get("error", "")
+                st.error(f"Data pengguna tidak terbaca dari {NAMA_DB}" + (f": {galat}" if galat else " (tabel USERS kosong).") + " Cek kunci dan alamat di Secrets, atau isi tabel users.")
             else: st.error("Nama atau sandi salah.")
     st.stop()
 
