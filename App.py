@@ -684,38 +684,26 @@ label.b{display:flex;align-items:center;justify-content:center;gap:8px;min-heigh
 input{position:absolute;left:-9999px}
 .d{margin-top:8px;font-size:13px;color:#9FB0CC;word-break:break-all}.d div{padding:4px 0;border-bottom:1px solid #243452}
 .e{color:#F87171}
-</style></head><body><label class="b" for="f" id="lb">📎 Pilih File (maks 3)</label><input id="f" type="file" multiple><div class="d" id="d"></div><script>
+</style></head><body><label class="b" for="f">📎 Pilih File (maks 3)</label><input id="f" type="file" multiple><div class="d" id="d"></div><script>
 function kirim(type, data){ window.parent.postMessage(Object.assign({isStreamlitMessage:true, type:type}, data), "*"); }
 function tinggi(){ kirim("streamlit:setFrameHeight", {height: document.body.scrollHeight + 6}); }
-var d=document.getElementById("d"), f=document.getElementById("f"), lb=document.getElementById("lb"), MAKS=3, KECIL=false, SEMBUNYI=false;
+var d=document.getElementById("d"), f=document.getElementById("f");
 function ukuran(n){ return n>1048576 ? (n/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB"; }
 f.onchange=function(){
-  var daftar=Array.prototype.slice.call(f.files,0,MAKS); d.innerHTML="";
-  if(f.files.length>MAKS){ d.innerHTML='<div class="e">Hanya '+MAKS+' file pertama yang dipakai.</div>'; }
+  var daftar=Array.prototype.slice.call(f.files,0,3); d.innerHTML="";
+  if(f.files.length>3){ d.innerHTML='<div class="e">Hanya 3 file pertama yang dipakai.</div>'; }
   if(!daftar.length){ kirim("streamlit:setComponentValue",{value:[],dataType:"json"}); return tinggi(); }
   var hasil=[], sisa=daftar.length;
   daftar.forEach(function(file,i){
     var baris=document.createElement("div"); baris.textContent="⏳ "+file.name+" ("+ukuran(file.size)+")"; d.appendChild(baris);
-    function selesaiSatu(nama,mime,b64,ukur){ hasil[i]={name:nama,mime:mime,data:b64,size:ukur}; baris.textContent="✅ "+nama+" ("+ukuran(ukur)+")"; if(--sisa===0){ kirim("streamlit:setComponentValue",{value:hasil,dataType:"json"}); } tinggi(); }
-    if(KECIL && /^image\\//.test(file.type) && window.createImageBitmap){
-      createImageBitmap(file,{imageOrientation:"from-image"}).then(function(bmp){
-        var sk=Math.min(1,1024/Math.max(bmp.width,bmp.height)), c=document.createElement("canvas"); c.width=Math.round(bmp.width*sk); c.height=Math.round(bmp.height*sk);
-        c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
-        var u=c.toDataURL("image/jpeg",0.88); selesaiSatu(file.name.replace(/\\.[^.]+$/,"")+".jpg","image/jpeg",u.split(",")[1],Math.round(u.length*0.75));
-      }).catch(function(){ baca(); });
-      return;
-    }
-    baca();
-    function baca(){ var r=new FileReader();
-    r.onload=function(){ selesaiSatu(file.name,file.type||"application/octet-stream",String(r.result).split(",")[1]||"",file.size); };
+    var r=new FileReader();
+    r.onload=function(){ hasil[i]={name:file.name,mime:file.type||"application/octet-stream",data:String(r.result).split(",")[1]||"",size:file.size}; baris.textContent="✅ "+file.name+" ("+ukuran(file.size)+")"; if(--sisa===0){ kirim("streamlit:setComponentValue",{value:hasil,dataType:"json"}); } tinggi(); };
     r.onerror=function(){ baris.innerHTML='<span class="e">Gagal membaca '+file.name+'</span>'; if(--sisa===0){ kirim("streamlit:setComponentValue",{value:hasil.filter(Boolean),dataType:"json"}); } tinggi(); };
-    r.readAsDataURL(file); }
+    r.readAsDataURL(file);
   });
   tinggi();
 };
-window.addEventListener("message",function(e){ if(e.data.type==="streamlit:render"){
-  var a=e.data.args||{}; if(a.label) lb.textContent=a.label; if(a.accept) f.accept=a.accept;
-  MAKS=a.maks||3; f.multiple=MAKS>1; KECIL=!!a.kecil; if(a.sembunyi){ d.style.display="none"; } tinggi(); } });
+window.addEventListener("message",function(e){ if(e.data.type==="streamlit:render") tinggi(); });
 kirim("streamlit:componentReady",{apiVersion:1}); tinggi();
 </script></body></html>"""
 
@@ -984,16 +972,7 @@ def hal_sandi():
     prof = st.session_state.profil.setdefault(n, {"nim": "", "email": "", "foto": None})
     md(f'<div style="text-align:center"><div class="frame" style="margin:6px auto 0">{avatar(nama, 118)}</div></div>')
     if st.session_state.get("pesan"): jenis, teks = st.session_state.pop("pesan"); getattr(st, jenis)(teks)
-    with st.container(key="foto_profil"):
-        hasil_foto = buat_pilih_file()(key=f"pilih_foto_profil_{st.session_state.get('nonce_foto', 0)}", default=None, label="📷 Ganti Foto", accept="image/*", maks=1, kecil=True) or []
-    up = None
-    if hasil_foto and isinstance(hasil_foto[0], dict) and hasil_foto[0].get("data"):
-        class _Foto:
-            type = "image/jpeg"
-            def __init__(s, b): s._b = b
-            def getvalue(s): return s._b
-        try: up = _Foto(base64.b64decode(hasil_foto[0]["data"]))
-        except Exception: up = None
+    up = st.file_uploader("Ganti Foto", type=["jpg","jpeg","png","webp"], key="foto_profil", label_visibility="collapsed")
     if up is not None:
         baru = proses_foto(up)
         if baru is None: st.error("Foto terlalu besar.")
