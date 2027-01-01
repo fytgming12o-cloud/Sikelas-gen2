@@ -15,17 +15,15 @@ import streamlit as st
 import requests
 import streamlit.components.v1 as components
 
-SHEET_ID = "1zXcZ3UH8XYi_52kttomd1YtRXUTGdTzt26TDiuAD1Fc"
-FOLDER_ID = "1VtGMcLOxDeGBKDlRVFR1YmrmM7zDrrzo"
 def _rahasia(k):
     try: return str(st.secrets[k]).strip()
     except Exception: return ""
 SB_URL = re.sub(r"/(rest|storage)/v1.*$", "", _rahasia("SUPABASE_URL").rstrip("/")); SB_KEY = _rahasia("SUPABASE_KEY")
-USE_SB = bool(SB_URL and SB_KEY)   # terisi di Secrets Streamlit -> pakai Supabase; kosong -> pakai Google Sheet seperti dulu
+USE_SB = bool(SB_URL and SB_KEY)   # harus terisi di Secrets Streamlit
 SB_BUCKET = "berkas"
-NAMA_DB = "Supabase" if USE_SB else "Sheet"
-FOTO_AWAL = ("data:image/", "https://drive.google.com/") + ((SB_URL + "/storage/",) if USE_SB else ())
-APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyjBQvx0Y3yuHCihq_VxRkndIPZ-EBy6RP5dBBAWc0TOgcaR1QhV55l_Kmy0jCLps7V/exec"
+NAMA_DB = "Supabase"
+FOTO_AWAL = ("data:image/",) + ((SB_URL + "/storage/",) if USE_SB else ())
+GARAM_TOKEN = SB_KEY or "sikelas-kelompok5"   # bahan kunci token "Ingat saya" (ambil dari Secrets, bukan dari kode)
 
 # LOGO FIX - GAK PAKE .COM LAGI!
 LOGO_URL = "https://i.ibb.co/bjzH74Xh/logo.jpg"
@@ -100,37 +98,19 @@ def buat_penyimpan():
 
 def buat_token(n, sandi, hari=30):
     exp = int(time.time()) + hari * 86400
-    sig = hmac.new((sandi + APPS_SCRIPT_URL).encode(), f"{n}|{exp}".encode(), hashlib.sha256).hexdigest()
+    sig = hmac.new((sandi + GARAM_TOKEN).encode(), f"{n}|{exp}".encode(), hashlib.sha256).hexdigest()
     return f"{n}|{exp}|{sig}"
 
 def token_valid(tok):
     try:
         n, exp, sig = str(tok).rsplit("|", 2); users, _ = load_users_fresh()
         if n not in users or int(exp) < time.time(): return None
-        asli = hmac.new((users[n] + APPS_SCRIPT_URL).encode(), f"{n}|{exp}".encode(), hashlib.sha256).hexdigest()
+        asli = hmac.new((users[n] + GARAM_TOKEN).encode(), f"{n}|{exp}".encode(), hashlib.sha256).hexdigest()
         return n if hmac.compare_digest(sig, asli) else None
     except Exception: return None
 
 def pasang_ikon_layar():
     components.html(IKON_JS, height=0)
-
-def _sheet_kirim(data_dict, sheet_tujuan, timeout=25):
-    try:
-        data_dict['sheet'] = sheet_tujuan
-        data_dict['folder_id'] = FOLDER_ID
-        r = requests.post(APPS_SCRIPT_URL, json=data_dict, timeout=timeout)
-        return r.json()
-    except Exception: return None
-
-def _sheet_load(sheet_name):
-    try:
-        url = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:csv&sheet={sheet_name}"
-        df = pd.read_csv(url)
-        df.columns = [str(c).strip().lower() for c in df.columns]
-        return df
-    except Exception as e:
-        df = pd.DataFrame(); df.attrs["error"] = str(e)[:200]; return df
-
 
 # ===================== Supabase (aktif kalau SUPABASE_URL & SUPABASE_KEY ada di Secrets) =====================
 import uuid
@@ -242,11 +222,11 @@ def _sb_kirim(d, sheet, timeout=25):
     except Exception as e: return {"result": "ERROR", "error": str(e)[:200]}
 
 def kirim_ke_sheet(data_dict, sheet_tujuan, timeout=25):
-    return _sb_kirim(dict(data_dict), sheet_tujuan, timeout) if USE_SB else _sheet_kirim(data_dict, sheet_tujuan, timeout)
+    return _sb_kirim(dict(data_dict), sheet_tujuan, timeout)
 
 @st.cache_data(ttl=15, show_spinner=False)
 def load_sheet_fresh(sheet_name):
-    return _sb_load(sheet_name) if USE_SB else _sheet_load(sheet_name)
+    return _sb_load(sheet_name)
 
 BULAN_ID = {"januari":"January","februari":"February","maret":"March","mei":"May","juni":"June","juli":"July","agustus":"August","oktober":"October","desember":"December","agu":"Aug","okt":"Oct","des":"Dec"}
 HARI_NAMA = ("senin","selasa","rabu","kamis","jumat","jum'at","sabtu","minggu","monday","tuesday","wednesday","thursday","friday","saturday","sunday")
@@ -684,26 +664,38 @@ label.b{display:flex;align-items:center;justify-content:center;gap:8px;min-heigh
 input{position:absolute;left:-9999px}
 .d{margin-top:8px;font-size:13px;color:#9FB0CC;word-break:break-all}.d div{padding:4px 0;border-bottom:1px solid #243452}
 .e{color:#F87171}
-</style></head><body><label class="b" for="f">📎 Pilih File (maks 3)</label><input id="f" type="file" multiple><div class="d" id="d"></div><script>
+</style></head><body><label class="b" for="f" id="lb">📎 Pilih File</label><input id="f" type="file" multiple><div class="d" id="d"></div><script>
 function kirim(type, data){ window.parent.postMessage(Object.assign({isStreamlitMessage:true, type:type}, data), "*"); }
 function tinggi(){ kirim("streamlit:setFrameHeight", {height: document.body.scrollHeight + 6}); }
-var d=document.getElementById("d"), f=document.getElementById("f");
+var d=document.getElementById("d"), f=document.getElementById("f"), lb=document.getElementById("lb"), MAKS=1000, KECIL=false, SEMBUNYI=false;
 function ukuran(n){ return n>1048576 ? (n/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB"; }
 f.onchange=function(){
-  var daftar=Array.prototype.slice.call(f.files,0,3); d.innerHTML="";
-  if(f.files.length>3){ d.innerHTML='<div class="e">Hanya 3 file pertama yang dipakai.</div>'; }
+  var daftar=Array.prototype.slice.call(f.files,0,MAKS); d.innerHTML="";
+  if(f.files.length>MAKS){ d.innerHTML='<div class="e">Hanya '+MAKS+' file pertama yang dipakai.</div>'; }
   if(!daftar.length){ kirim("streamlit:setComponentValue",{value:[],dataType:"json"}); return tinggi(); }
   var hasil=[], sisa=daftar.length;
   daftar.forEach(function(file,i){
     var baris=document.createElement("div"); baris.textContent="⏳ "+file.name+" ("+ukuran(file.size)+")"; d.appendChild(baris);
-    var r=new FileReader();
-    r.onload=function(){ hasil[i]={name:file.name,mime:file.type||"application/octet-stream",data:String(r.result).split(",")[1]||"",size:file.size}; baris.textContent="✅ "+file.name+" ("+ukuran(file.size)+")"; if(--sisa===0){ kirim("streamlit:setComponentValue",{value:hasil,dataType:"json"}); } tinggi(); };
+    function selesaiSatu(nama,mime,b64,ukur){ hasil[i]={name:nama,mime:mime,data:b64,size:ukur}; baris.textContent="✅ "+nama+" ("+ukuran(ukur)+")"; if(--sisa===0){ kirim("streamlit:setComponentValue",{value:hasil,dataType:"json"}); } tinggi(); }
+    if(KECIL && /^image\\//.test(file.type) && window.createImageBitmap){
+      createImageBitmap(file,{imageOrientation:"from-image"}).then(function(bmp){
+        var sk=Math.min(1,1024/Math.max(bmp.width,bmp.height)), c=document.createElement("canvas"); c.width=Math.round(bmp.width*sk); c.height=Math.round(bmp.height*sk);
+        c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+        var u=c.toDataURL("image/jpeg",0.88); selesaiSatu(file.name.replace(/\\.[^.]+$/,"")+".jpg","image/jpeg",u.split(",")[1],Math.round(u.length*0.75));
+      }).catch(function(){ baca(); });
+      return;
+    }
+    baca();
+    function baca(){ var r=new FileReader();
+    r.onload=function(){ selesaiSatu(file.name,file.type||"application/octet-stream",String(r.result).split(",")[1]||"",file.size); };
     r.onerror=function(){ baris.innerHTML='<span class="e">Gagal membaca '+file.name+'</span>'; if(--sisa===0){ kirim("streamlit:setComponentValue",{value:hasil.filter(Boolean),dataType:"json"}); } tinggi(); };
-    r.readAsDataURL(file);
+    r.readAsDataURL(file); }
   });
   tinggi();
 };
-window.addEventListener("message",function(e){ if(e.data.type==="streamlit:render") tinggi(); });
+window.addEventListener("message",function(e){ if(e.data.type==="streamlit:render"){
+  var a=e.data.args||{}; if(a.label) lb.textContent=a.label; if(a.accept) f.accept=a.accept;
+  MAKS=a.maks||1000; f.multiple=MAKS>1; KECIL=!!a.kecil; if(a.sembunyi){ d.style.display="none"; } tinggi(); } });
 kirim("streamlit:componentReady",{apiVersion:1}); tinggi();
 </script></body></html>"""
 
@@ -874,12 +866,12 @@ def dialog_tambah(daftar_mk):
     judul = st.text_input("Judul", placeholder="Contoh: Tugas 1 - Algoritma" if jenis_baru == "Tugas" else "Contoh: Modul Pertemuan 3")
     tenggat = st.date_input("Tenggat", value=None, format="DD-MM-YYYY") if jenis_baru == "Tugas" else None
     cat = st.text_area("Catatan (boleh tempel link Drive di sini)")
-    st.caption("Upload File (maks 20 MB per file, total 30 MB, 3 file)")
+    st.caption("Upload File (jumlah bebas, maks 20 MB per file, total 50 MB)")
     up = buat_pilih_file()(key=f"berkas_tm_{st.session_state.get('nonce_berkas', 0)}", default=None) or []
     if st.button("Simpan", type="primary", use_container_width=True, key="simpan_tm"):
         up = [f for f in list(up) if isinstance(f, dict) and f.get("data")]
         if not judul.strip(): st.error("Judul wajib diisi."); return
-        if len(up) > 3 or any(f.get("size", 0) > 20 * 1024 * 1024 for f in up) or sum(f.get("size", 0) for f in up) > 30 * 1024 * 1024: st.error("Maksimal 3 file, 20 MB per file, dan total 30 MB."); return
+        if any(f.get("size", 0) > 20 * 1024 * 1024 for f in up) or sum(f.get("size", 0) for f in up) > 50 * 1024 * 1024: st.error("Maksimal 20 MB per file dan total 50 MB sekali simpan."); return
         if any(f["name"].rsplit(".", 1)[-1].lower() in ("exe", "bat", "cmd", "msi", "apk", "js", "vbs", "scr", "sh") for f in up): st.error("Jenis file itu tidak diizinkan."); return
         import uuid
         data = {"id": uuid.uuid4().hex[:10], "tanggal": hari, "jenis": jenis_baru, "matkul": mk, "judul": judul.strip(), "deadline": tenggat.strftime("%d-%m-%Y") if tenggat else "", "catatan": cat.strip(), "oleh": st.session_state.nama,
@@ -996,16 +988,12 @@ def hal_sandi():
             else:
                 jenis, teks = umpan_balik(kirim_ke_sheet({"nama": n, "sandi_baru": baru.strip(), "action": "ganti_sandi"}, "USERS")); getattr(st, jenis)(teks)
     if role in ("ketua", "bendahara"):
-        with st.expander(f"🛠️ Diagnosa {NAMA_DB}" + ("" if USE_SB else " & Apps Script")):
+        with st.expander(f"🛠️ Diagnosa {NAMA_DB}"):
             if st.button("Jalankan diagnosa", key="diag"):
                 r = kirim_ke_sheet({"action": "ping"}, "PING")
-                if USE_SB:
-                    if r is None: st.error("Supabase tidak bisa dihubungi. Cek SUPABASE_URL di Secrets.")
-                    elif r.get("result") != "OK": st.error(f"Supabase menolak: {r.get('error', 'tidak diketahui')}")
-                    else: st.success("Supabase tersambung.")
-                elif r is None: st.error("Apps Script tidak bisa dihubungi (URL salah, belum diterapkan, atau akses bukan 'Siapa saja').")
-                elif (r.get("versi") or 0) < 2: st.warning("Apps Script masih VERSI LAMA. Terapkan Code.gs yang baru (Terapkan → Kelola penerapan → Versi baru).")
-                else: st.success(f"Apps Script aktif (versi {r.get('versi')}).")
+                if r is None: st.error("Supabase tidak bisa dihubungi. Cek SUPABASE_URL di Secrets.")
+                elif r.get("result") != "OK": st.error(f"Supabase menolak: {r.get('error', 'tidak diketahui')}")
+                else: st.success("Supabase tersambung.")
                 load_sheet_fresh.clear()
                 for nm_ in ("USERS", "ABSENSI", "KAS", "PENGUMUMAN", "PROFIL", "TUGAS"):
                     df = load_sheet_fresh(nm_)
@@ -1033,11 +1021,13 @@ if not st.session_state.login and nilai_ls and nilai_ls.get("token") and not st.
     n_auto = token_valid(nilai_ls["token"])
     if n_auto:
         st.session_state.login = True; st.session_state.nama = n_auto; pergi("beranda"); st.rerun()
+if not USE_SB:
+    st.error("SUPABASE_URL dan SUPABASE_KEY belum diisi di Secrets Streamlit."); st.stop()
+
 if not st.session_state.login:
     md(f'<div style="text-align:center;margin-top:20px"><img src="{LOGO_DATA}" width="140" style="border-radius:28px"><div style="font-size:40px;font-weight:900;letter-spacing:4px">SIKELAS</div><div class="sub">Sistem Informasi Kelas • Kelompok 5 - ITB Vinus Bogor</div></div>')
     with st.form("login_form"):
         st.markdown("**Selamat Datang!**")
-        st.caption(f"Database: {NAMA_DB}")
         nama = st.text_input("Nama", placeholder="Masukkan nama Anda"); sandi = st.text_input("Sandi", type="password", placeholder="Masukkan sandi Anda")
         ingat = True
         if st.form_submit_button("MASUK  →", type="primary", use_container_width=True):
